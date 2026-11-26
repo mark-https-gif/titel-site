@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TITEL — Escape From Eric</title>
+<meta name="description" content="Escape From Eric — хоррор про побег из дома Эрика. Студия TITEL.">
+<style>
+  :root {
+    --bg: #050507;
+    --panel: #0c0c11;
+    --line: #1c1c24;
+    --text: #e8e8ee;
+    --muted: #8b8b96;
+    --green: #6cff4f;
+    --red: #d92b2b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
+  body { font-family: "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.5; }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 0; border-bottom: 1px solid var(--line);
+  }
+  .brand { font-weight: 800; letter-spacing: .28em; font-size: 14px; color: var(--green); }
+  nav a { color: var(--muted); margin-left: 22px; font-size: 14px; }
+  nav a:hover { color: var(--text); }
+
+  .hero { padding: 64px 0 40px; text-align: center; }
+  .hero img { width: min(560px, 86vw); display: block; margin: 0 auto 8px; filter: drop-shadow(0 0 34px rgba(108,255,79,.35)); }
+  .hero h1 {
+    font-size: clamp(28px, 5vw, 52px); margin: 18px 0 6px;
+    letter-spacing: .04em; color: #fff;
+  }
+  .hero p { color: var(--muted); max-width: 620px; margin: 0 auto 28px; }
+  .buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    display: inline-block; padding: 14px 26px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--panel); font-weight: 600; font-size: 15px;
+    transition: .18s;
+  }
+  .btn:hover { border-color: var(--green); transform: translateY(-1px); }
+  .btn.primary {
+    background: linear-gradient(180deg, #b32020, #8e1414);
+    border-color: #e03535; color: #fff;
+  }
+  .btn.primary:hover { border-color: #ff6a6a; }
+
+  section { padding: 46px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 13px; letter-spacing: .3em; color: var(--green); text-transform: uppercase; margin: 0 0 20px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px;
+  }
+  .card h3 { margin: 0 0 8px; font-size: 17px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  .tag { display: inline-block; font-size: 11px; letter-spacing: .12em; color: var(--green); border: 1px solid #1f3a1a; padding: 3px 9px; border-radius: 999px; margin-bottom: 10px; }
+
+  .links { display: flex; gap: 10px; flex-wrap: wrap; }
+  .links a { border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; color: var(--muted); font-size: 14px; }
+  .links a:hover { color: var(--text); border-color: var(--green); }
+
+  footer { padding: 30px 0 50px; color: #55555f; font-size: 13px; border-top: 1px solid var(--line); }
+  footer .row { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .note { color: #6a6a75; font-size: 12px; margin-top: 14px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap" style="display:flex;align-items:center;justify-content:space-between;width:100%">
+    <div class="brand">TITEL</div>
+    <nav>
+      <a href="#game">Игра</a>
+      <a href="#sdk">EFE SDK</a>
+      <a href="#contacts">Связь</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="hero">
+    <img src="titel.png" alt="TITEL">
+    <h1>ESCAPE FROM ERIC</h1>
+    <p>Ты в доме, где живёт Эрик. Слушай, прячься, не включай свет без нужды. Пять дней — и ты свободен. Или нет.</p>
+    <div class="buttons">
+      <a class="btn primary" href="https://t.me/titel_official">Получить игру</a>
+      <a class="btn" href="https://boosty.to/escapefromeric">Поддержать</a>
+      <a class="btn" href="#sdk">EFE SDK</a>
+    </div>
+    <div class="note">Сборки и доступ выдаются в Telegram-канале TITEL.</div>
+  </div>
+
+  <section id="game">
+    <h2>Игра</h2>
+    <div class="grid">
+      <div class="card">
+        <span class="tag">PC</span>
+        <h3>Windows</h3>
+        <p>Запуск через официальный лаунчер: он проверяет файлы и подтверждает сессию.</p>
+      </div>
+      <div class="card">
+        <span class="tag">ANDROID</span>
+        <h3>Телефон</h3>
+        <p>Лаунчер сам скачивает и ставит свежую версию игры.</p>
+      </div>
+      <div class="card">
+        <span class="tag">SECURITY</span>
+        <h3>CERBERUS</h3>
+        <p>Встроенный античит: проверка целостности, контроль модов, серверная валидация.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="sdk">
+    <h2>EFE SDK</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>Свои моды</h3>
+        <p>Пакеты <code>.efemod</code>: контент и логика на Lua в песочнице. Без C# и DLL в релизе, сеть только HTTP/HTTPS.</p>
+      </div>
+      <div class="card">
+        <h3>Редактор</h3>
+        <p>Веб-версия для телефона, приложение для Android и мастер модов в Unity.</p>
+      </div>
+      <div class="card">
+        <h3>Проверка</h3>
+        <p>Подпись Ed25519, статический анализ и проверка пакета через VirusTotal перед публикацией.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="contacts">
+    <h2>Связь</h2>
+    <div class="links">
+      <a href="https://t.me/titel_official">Telegram</a>
+      <a href="https://boosty.to/escapefromeric">Boosty</a>
+      <a href="https://www.youtube.com/@CompanyTitel">YouTube</a>
+      <a href="mailto:titel.studio@mail.ru">titel.studio@mail.ru</a>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap row">
+    <div>© 2026 TITEL. Escape From Eric.</div>
+    <div>Все права защищены. Материалы игры не подлежат повторному использованию.</div>
+  </div>
+</footer>
+
+</body>
+</html>
