@@ -4,143 +4,445 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TITEL — Escape From Eric</title>
-<meta name="description" content="Escape From Eric — хоррор про побег из дома Эрика. Студия TITEL.">
+<meta name="description" content="Escape From Eric — хоррор про побег из дома Эрика. Пять дней, три замка, один ключ. Студия TITEL.">
+<meta name="theme-color" content="#06060a">
+<meta property="og:title" content="TITEL — Escape From Eric">
+<meta property="og:description" content="Хоррор про побег из дома Эрика. Пять дней. Один выход.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
 <style>
   :root {
-    --bg: #050507;
-    --panel: #0c0c11;
-    --line: #1c1c24;
-    --text: #e8e8ee;
-    --muted: #8b8b96;
+    --bg: #06060a;
+    --bg-2: #0a0a10;
+    --panel: #0d0d13;
+    --panel-2: #11111a;
+    --line: #1c1c26;
+    --line-2: #2a2a36;
+    --text: #e7e7ee;
+    --muted: #8b8b98;
+    --dim: #5c5c68;
+    --blood: #b3151b;
+    --blood-2: #e03535;
     --green: #6cff4f;
-    --red: #d92b2b;
+    --accent: #e03535;
   }
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
-  body { font-family: "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.5; }
+  body {
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  /* Зерно + виньетка поверх всего: плёночная грязь */
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background:
+      radial-gradient(120% 90% at 50% 0%, transparent 35%, rgba(0,0,0,.75) 100%),
+      repeating-linear-gradient(0deg, rgba(255,255,255,.012) 0 1px, transparent 1px 3px);
+    mix-blend-mode: normal;
+  }
+  body::after {
+    content: ""; position: fixed; inset: 0; z-index: 2; pointer-events: none; opacity: .5;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/><feColorMatrix type='saturate' values='0'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='.28'/></svg>");
+  }
   a { color: inherit; text-decoration: none; }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+  img { max-width: 100%; display: block; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; position: relative; z-index: 3; }
 
+  /* ---------- шапка ---------- */
   header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 18px 0; border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(6,6,10,.82);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
   }
-  .brand { font-weight: 800; letter-spacing: .28em; font-size: 14px; color: var(--green); }
-  nav a { color: var(--muted); margin-left: 22px; font-size: 14px; }
-  nav a:hover { color: var(--text); }
+  header .bar { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: .34em; font-size: 13px; color: #fff; }
+  .brand i {
+    width: 7px; height: 7px; background: var(--blood-2); border-radius: 50%;
+    box-shadow: 0 0 12px var(--blood-2); animation: pulse 2.6s infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+  nav { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  nav a {
+    color: var(--muted); font-size: 13.5px; padding: 8px 12px; border-radius: 8px;
+    transition: color .16s, background .16s;
+  }
+  nav a:hover { color: var(--text); background: rgba(255,255,255,.04); }
+  #auth-btn {
+    border: 1px solid var(--line-2); padding: 8px 16px; border-radius: 999px;
+    color: var(--text); font-weight: 600;
+  }
+  #auth-btn:hover { border-color: var(--accent); color: #fff; background: rgba(224,53,53,.08); }
 
-  .hero { padding: 64px 0 40px; text-align: center; }
-  .hero img { width: min(560px, 86vw); display: block; margin: 0 auto 8px; mix-blend-mode: screen; filter: drop-shadow(0 0 34px rgba(108,255,79,.35)); }
-  .hero h1 {
-    font-size: clamp(28px, 5vw, 52px); margin: 18px 0 6px;
-    letter-spacing: .04em; color: #fff;
+  /* ---------- герой ---------- */
+  .hero { position: relative; padding: 96px 0 84px; text-align: center; overflow: hidden; }
+  .hero .glow {
+    position: absolute; left: 50%; top: -220px; width: 900px; height: 620px; transform: translateX(-50%);
+    background: radial-gradient(closest-side, rgba(179,21,27,.28), transparent 70%);
+    filter: blur(10px); pointer-events: none;
   }
-  .hero p { color: var(--muted); max-width: 620px; margin: 0 auto 28px; }
+  .hero .logo {
+    width: min(430px, 74vw); margin: 0 auto 4px; opacity: .96;
+    filter: drop-shadow(0 0 46px rgba(224,53,53,.28)) grayscale(.15);
+  }
+  .hero h1 {
+    font-size: clamp(30px, 6.4vw, 66px); line-height: 1.02; margin: 26px 0 10px;
+    letter-spacing: .14em; font-weight: 800; color: #fff;
+    text-shadow: 0 0 42px rgba(179,21,27,.35);
+  }
+  .hero h1 span { color: var(--blood-2); }
+  .kicker {
+    font-size: 11.5px; letter-spacing: .42em; text-transform: uppercase;
+    color: var(--dim); margin-bottom: 18px;
+  }
+  .hero p.lead { color: var(--muted); max-width: 620px; margin: 0 auto 34px; font-size: 16px; }
   .buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
   .btn {
-    display: inline-block; padding: 14px 26px; border-radius: 999px;
-    border: 1px solid var(--line); background: var(--panel); font-weight: 600; font-size: 15px;
-    transition: .18s;
+    display: inline-block; padding: 15px 30px; border-radius: 4px; font-weight: 700;
+    font-size: 14px; letter-spacing: .06em; border: 1px solid var(--line-2);
+    background: rgba(255,255,255,.02); transition: .18s; cursor: pointer;
   }
-  .btn:hover { border-color: var(--green); transform: translateY(-1px); }
+  .btn:hover { border-color: #4a4a58; transform: translateY(-2px); }
   .btn.primary {
-    background: linear-gradient(180deg, #b32020, #8e1414);
+    background: linear-gradient(180deg, #c11f24, #8b1014);
     border-color: #e03535; color: #fff;
+    box-shadow: 0 10px 34px -12px rgba(224,53,53,.65);
   }
-  .btn.primary:hover { border-color: #ff6a6a; }
+  .btn.primary:hover { background: linear-gradient(180deg, #d92b2b, #a11418); border-color: #ff6a6a; }
+  .hero .meta { margin-top: 30px; display: flex; gap: 22px; justify-content: center; flex-wrap: wrap; color: var(--dim); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; }
+  .hero .meta span::before { content: "◆"; color: var(--blood); margin-right: 8px; font-size: 8px; vertical-align: middle; }
 
-  section { padding: 46px 0; border-top: 1px solid var(--line); }
-  h2 { font-size: 13px; letter-spacing: .3em; color: var(--green); text-transform: uppercase; margin: 0 0 20px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  /* ---------- секции ---------- */
+  section { padding: 78px 0; border-top: 1px solid var(--line); position: relative; }
+  h2 {
+    font-size: 12px; letter-spacing: .36em; text-transform: uppercase;
+    color: var(--accent); margin: 0 0 12px; font-weight: 700;
+  }
+  h2::after { content: ""; display: block; width: 42px; height: 2px; background: var(--blood); margin-top: 12px; }
+  .h3 { font-size: clamp(22px, 3.2vw, 32px); font-weight: 800; letter-spacing: -.01em; margin: 0 0 26px; color: #fff; }
+  .two { display: grid; grid-template-columns: 1.15fr .85fr; gap: 46px; align-items: start; }
+  .two p { color: var(--muted); margin: 0 0 16px; font-size: 15.5px; }
+  .two p strong { color: var(--text); font-weight: 600; }
+  .quote {
+    border-left: 2px solid var(--blood); padding: 4px 0 4px 18px; margin: 22px 0;
+    color: #b9b9c4; font-style: italic;
+  }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
   .card {
-    background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px;
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    border: 1px solid var(--line); border-radius: 6px; padding: 24px;
+    transition: border-color .18s, transform .18s;
   }
-  .card h3 { margin: 0 0 8px; font-size: 17px; }
+  .card:hover { border-color: #33333f; transform: translateY(-2px); }
+  .card h3 { margin: 0 0 8px; font-size: 16px; color: #fff; letter-spacing: .01em; }
   .card p { margin: 0; color: var(--muted); font-size: 14px; }
-  .tag { display: inline-block; font-size: 11px; letter-spacing: .12em; color: var(--green); border: 1px solid #1f3a1a; padding: 3px 9px; border-radius: 999px; margin-bottom: 10px; }
+  .card .ico { font-size: 20px; margin-bottom: 14px; filter: grayscale(1) brightness(1.6); opacity: .8; }
+  .tag {
+    display: inline-block; font-size: 10px; letter-spacing: .18em; color: #ff8f8f;
+    border: 1px solid rgba(224,53,53,.35); background: rgba(224,53,53,.07);
+    padding: 3px 9px; border-radius: 3px; margin-bottom: 12px; text-transform: uppercase;
+  }
 
+  /* ---------- скриншоты ---------- */
+  .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .shot {
+    position: relative; aspect-ratio: 16/10; border: 1px solid var(--line); border-radius: 6px;
+    overflow: hidden; background: #08080c; display: flex; align-items: flex-end;
+  }
+  .shot::before {
+    content: ""; position: absolute; inset: 0;
+    background:
+      radial-gradient(70% 60% at 30% 20%, rgba(120,140,160,.09), transparent 70%),
+      linear-gradient(160deg, #0d1016, #05050a 70%);
+  }
+  .shot::after {
+    content: ""; position: absolute; inset: 0;
+    background: repeating-linear-gradient(0deg, rgba(255,255,255,.02) 0 1px, transparent 1px 4px);
+    opacity: .7;
+  }
+  .shot span {
+    position: relative; z-index: 2; padding: 14px; font-size: 11px; letter-spacing: .2em;
+    text-transform: uppercase; color: #6f6f7d;
+  }
+  .shot:hover { border-color: #35353f; }
+  .shot.big { grid-column: span 2; aspect-ratio: auto; min-height: 260px; }
+
+  /* ---------- требования ---------- */
+  .req { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .req-box { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--panel); }
+  .req-box h4 {
+    margin: 0; padding: 16px 20px; font-size: 12px; letter-spacing: .24em; text-transform: uppercase;
+    color: #fff; background: rgba(255,255,255,.025); border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .req-box h4 em { font-style: normal; color: var(--dim); letter-spacing: .1em; font-size: 10.5px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 11px 20px; font-size: 13.5px; border-bottom: 1px solid rgba(255,255,255,.04); vertical-align: top; }
+  th { color: var(--dim); font-weight: 500; width: 44%; font-size: 12.5px; }
+  td { color: #c9c9d3; }
+  tr:last-child th, tr:last-child td { border-bottom: 0; }
+  .req-note { color: var(--dim); font-size: 12.5px; margin-top: 16px; }
+  .req-note b { color: #b9b9c4; font-weight: 600; }
+
+  /* ---------- faq ---------- */
+  details {
+    border: 1px solid var(--line); border-radius: 6px; background: var(--panel);
+    padding: 0 20px; margin-bottom: 10px;
+  }
+  details[open] { border-color: #33333f; }
+  summary {
+    cursor: pointer; padding: 16px 0; font-weight: 600; font-size: 14.5px; color: #e2e2ea;
+    list-style: none; display: flex; justify-content: space-between; gap: 14px;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; color: var(--blood-2); font-weight: 400; font-size: 18px; line-height: 1; }
+  details[open] summary::after { content: "–"; }
+  details p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+
+  /* ---------- подвал ---------- */
   .links { display: flex; gap: 10px; flex-wrap: wrap; }
-  .links a { border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; color: var(--muted); font-size: 14px; }
-  .links a:hover { color: var(--text); border-color: var(--green); }
+  .links a {
+    border: 1px solid var(--line); border-radius: 4px; padding: 11px 18px;
+    color: var(--muted); font-size: 13.5px; transition: .16s;
+  }
+  .links a:hover { color: #fff; border-color: var(--accent); background: rgba(224,53,53,.06); }
+  footer { padding: 44px 0 64px; border-top: 1px solid var(--line); color: #4e4e5a; font-size: 12.5px; }
+  footer .row { display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap; align-items: center; }
+  footer .brand { color: #6a6a78; font-size: 11px; letter-spacing: .3em; }
+  .legal { max-width: 460px; line-height: 1.6; }
 
-  footer { padding: 30px 0 50px; color: #55555f; font-size: 13px; border-top: 1px solid var(--line); }
-  footer .row { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-  .note { color: #6a6a75; font-size: 12px; margin-top: 14px; }
+  @media (max-width: 820px) {
+    .two, .req, .shots { grid-template-columns: 1fr; }
+    .shot.big { grid-column: span 1; }
+    section { padding: 56px 0; }
+    .hero { padding: 64px 0 56px; }
+    nav a:not(#auth-btn) { display: none; }
+  }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="wrap" style="display:flex;align-items:center;justify-content:space-between;width:100%">
-    <div class="brand">TITEL</div>
+  <div class="wrap bar">
+    <div class="brand"><i></i>TITEL</div>
     <nav>
       <a href="#game">Игра</a>
+      <a href="#shots">Кадры</a>
+      <a href="#req">Требования</a>
       <a href="#sdk">EFE SDK</a>
-      <a href="#contacts">Связь</a>
+      <a href="#faq">Вопросы</a>
+      <a href="#" id="auth-btn">Войти</a>
     </nav>
   </div>
 </header>
 
-<main class="wrap">
+<main>
 
-  <div class="hero">
-    <img src="titel.png?v=4" alt="TITEL">
-    <h1>ESCAPE FROM ERIC</h1>
-    <p>Ты в доме, где живёт Эрик. Слушай, прячься, не включай свет без нужды. Пять дней — и ты свободен. Или нет.</p>
+  <div class="hero wrap">
+    <div class="glow"></div>
+    <img class="logo" src="titel.png?v=5" alt="TITEL">
+    <div class="kicker">Психологический хоррор · 5 дней</div>
+    <h1>ESCAPE FROM <span>ERIC</span></h1>
+    <p class="lead">
+      Ты заперт в доме, где живёт Эрик. Он слышит шаги, помнит свет в окнах
+      и не любит, когда гости уходят. Пять дней. Один выход.
+    </p>
     <div class="buttons">
       <a class="btn primary" href="https://t.me/titel_official">Получить игру</a>
+      <a class="btn" href="#req">Требования</a>
       <a class="btn" href="https://boosty.to/escapefromeric">Поддержать</a>
-      <a class="btn" href="#sdk">EFE SDK</a>
     </div>
-    <div class="note">Сборки и доступ выдаются в Telegram-канале TITEL.</div>
+    <div class="meta">
+      <span>PC · Windows</span>
+      <span>Android 8.0+</span>
+      <span>Одиночная и сеть</span>
+      <span>IL2CPP</span>
+    </div>
   </div>
 
   <section id="game">
-    <h2>Игра</h2>
-    <div class="grid">
-      <div class="card">
-        <span class="tag">PC</span>
-        <h3>Windows</h3>
-        <p>Запуск через официальный лаунчер: он проверяет файлы и подтверждает сессию.</p>
+    <div class="wrap">
+      <h2>Об игре</h2>
+      <div class="two">
+        <div>
+          <div class="h3">Дом не отпускает сам.</div>
+          <p>
+            <strong>Escape From Eric</strong> — хоррор от первого лица про попытку уйти
+            из чужого дома. Каждый день Эрик патрулирует этажи, двор и подвал.
+            Чем ближе он — тем громче стук сердца, тем темнее углы.
+          </p>
+          <p>
+            Парадная дверь заперта на три навесных замка. Ключи разбросаны по восьми
+            случайным точкам: второй этаж, двор, подвал. Каждый забег — другой маршрут.
+            Свет и шум выдают. Тишина — единственный союзник.
+          </p>
+          <div class="quote">
+            «Провал под карту — не смерть. Это Бэкрумсы. И оттуда ещё никто не возвращался прежним.»
+          </div>
+          <p>
+            В игре есть режим мультиплеера: свои лобби, PvP-мутаторы и голосовой чат.
+            Моды — только контент на Lua в песочнице, без C# и DLL.
+          </p>
+        </div>
+        <div class="grid" style="grid-template-columns:1fr">
+          <div class="card">
+            <div class="ico">◈</div>
+            <h3>Пять дней</h3>
+            <p>Каждый день Эрик ведёт себя иначе. Ошибка стоит дня, а иногда — всего забега.</p>
+          </div>
+          <div class="card">
+            <div class="ico">◈</div>
+            <h3>Слух и свет</h3>
+            <p>Фонарь помогает видеть и помогает тебя найти. Скрипы пола работают в обе стороны.</p>
+          </div>
+          <div class="card">
+            <div class="ico">◈</div>
+            <h3>Бэкрумсы</h3>
+            <p>Упал под карту — попал в жёлтые коридоры. Выход есть, но он не там, где ждёшь.</p>
+          </div>
+        </div>
       </div>
-      <div class="card">
-        <span class="tag">ANDROID</span>
-        <h3>Телефон</h3>
-        <p>Лаунчер сам скачивает и ставит свежую версию игры.</p>
+    </div>
+  </section>
+
+  <section id="shots">
+    <div class="wrap">
+      <h2>Кадры</h2>
+      <div class="h3">Так это выглядит.</div>
+      <div class="shots">
+        <div class="shot big"><span>Парадная · три замка</span></div>
+        <div class="shot"><span>Второй этаж</span></div>
+        <div class="shot"><span>Подвал</span></div>
+        <div class="shot"><span>Двор · ночь</span></div>
+        <div class="shot"><span>Бэкрумсы</span></div>
       </div>
-      <div class="card">
-        <span class="tag">SECURITY</span>
-        <h3>CERBERUS</h3>
-        <p>Встроенный античит: проверка целостности, контроль модов, серверная валидация.</p>
+      <div class="req-note">Скриншоты обновляются вместе с релизом. Полные сборки — в Telegram-канале TITEL.</div>
+    </div>
+  </section>
+
+  <section id="req">
+    <div class="wrap">
+      <h2>Системные требования</h2>
+      <div class="h3">Что нужно, чтобы дом запустился.</div>
+      <div class="req">
+        <div class="req-box">
+          <h4>Windows <em>PC</em></h4>
+          <table>
+            <tr><th>ОС</th><td>Windows 10 64-bit</td></tr>
+            <tr><th>Процессор</th><td>Intel Core i3-6100 / AMD FX-6300</td></tr>
+            <tr><th>Память</th><td>8 ГБ ОЗУ</td></tr>
+            <tr><th>Видео</th><td>GTX 750 Ti / Intel HD 630 · 2 ГБ</td></tr>
+            <tr><th>DirectX</th><td>11</td></tr>
+            <tr><th>Диск</th><td>3 ГБ</td></tr>
+            <tr><th>Звук</th><td>Наушники обязательны</td></tr>
+          </table>
+        </div>
+        <div class="req-box">
+          <h4>Windows <em>рекомендуется</em></h4>
+          <table>
+            <tr><th>ОС</th><td>Windows 10 / 11 64-bit</td></tr>
+            <tr><th>Процессор</th><td>Core i5-8400 / Ryzen 5 2600</td></tr>
+            <tr><th>Память</th><td>16 ГБ ОЗУ</td></tr>
+            <tr><th>Видео</th><td>GTX 1060 3 ГБ / RX 570 · 4 ГБ</td></tr>
+            <tr><th>DirectX</th><td>11</td></tr>
+            <tr><th>Диск</th><td>3 ГБ, SSD</td></tr>
+            <tr><th>Звук</th><td>Стерео, наушники</td></tr>
+          </table>
+        </div>
+        <div class="req-box">
+          <h4>Android <em>минимум</em></h4>
+          <table>
+            <tr><th>ОС</th><td>Android 8.0 (API 26)</td></tr>
+            <tr><th>Архитектура</th><td>ARMv7 / ARM64</td></tr>
+            <tr><th>Память</th><td>3 ГБ ОЗУ</td></tr>
+            <tr><th>Графика</th><td>OpenGL ES 3.0</td></tr>
+            <tr><th>Диск</th><td>2 ГБ свободно</td></tr>
+            <tr><th>Экран</th><td>Горизонтальная ориентация</td></tr>
+          </table>
+        </div>
+        <div class="req-box">
+          <h4>Android <em>рекомендуется</em></h4>
+          <table>
+            <tr><th>ОС</th><td>Android 11+</td></tr>
+            <tr><th>Архитектура</th><td>ARM64</td></tr>
+            <tr><th>Память</th><td>6 ГБ ОЗУ</td></tr>
+            <tr><th>Графика</th><td>OpenGL ES 3.2</td></tr>
+            <tr><th>Диск</th><td>3 ГБ свободно</td></tr>
+            <tr><th>Экран</th><td>6" и больше</td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="req-note">
+        <b>Сеть:</b> для мультиплеера и лобби нужен интернет; одиночная игра работает офлайн.
+        <b>Микрофон:</b> необязателен — голосовой чат можно слушать без него.
       </div>
     </div>
   </section>
 
   <section id="sdk">
-    <h2>EFE SDK</h2>
-    <div class="grid">
-      <div class="card">
-        <h3>Свои моды</h3>
-        <p>Пакеты <code>.efemod</code>: контент и логика на Lua в песочнице. Без C# и DLL в релизе, сеть только HTTP/HTTPS.</p>
-      </div>
-      <div class="card">
-        <h3>Редактор</h3>
-        <p>Веб-версия для телефона, приложение для Android и мастер модов в Unity.</p>
-      </div>
-      <div class="card">
-        <h3>Проверка</h3>
-        <p>Подпись Ed25519, статический анализ и проверка пакета через VirusTotal перед публикацией.</p>
+    <div class="wrap">
+      <h2>EFE SDK</h2>
+      <div class="h3">Свои моды без C#.</div>
+      <div class="grid">
+        <div class="card">
+          <span class="tag">Lua only</span>
+          <h3>Пакеты .efemod</h3>
+          <p>Контент и логика на Lua в песочнице. Никаких C# и DLL в релизе, сеть — только HTTP/HTTPS.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Tools</span>
+          <h3>Редактор</h3>
+          <p>Веб-версия для телефона, приложение для Android и мастер модов прямо в Unity.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Cerberus</span>
+          <h3>Проверка</h3>
+          <p>Подпись Ed25519, статический анализ кода и проверка пакета перед публикацией.</p>
+        </div>
       </div>
     </div>
   </section>
 
+  <section id="faq">
+    <div class="wrap">
+      <h2>Вопросы</h2>
+      <div class="h3">Коротко о главном.</div>
+      <details>
+        <summary>Где скачать игру?</summary>
+        <p>Сборки и доступ выдаются в Telegram-канале TITEL. Официальный лаунчер сам проверяет файлы и обновляет игру до свежей версии.</p>
+      </details>
+      <details>
+        <summary>Нужен ли микрофон?</summary>
+        <p>Нет. Голосовой чат можно слушать без микрофона, а писать — текстом, если говорить не хочется.</p>
+      </details>
+      <details>
+        <summary>Можно ли играть без интернета?</summary>
+        <p>Да, одиночный режим полностью офлайн. Сеть нужна только для лобби, мультиплеера и обновлений.</p>
+      </details>
+      <details>
+        <summary>Будут ли моды на C#?</summary>
+        <p>Нет. В релизе только Lua-контент в песочнице: так мод не может выйти за пределы игры и не ломает античит.</p>
+      </details>
+      <details>
+        <summary>Что с Бэкрумсами?</summary>
+        <p>Это не экран поражения. Провал под карту переносит в жёлтые коридоры, откуда есть выход — но придётся поискать.</p>
+      </details>
+    </div>
+  </section>
+
   <section id="contacts">
-    <h2>Связь</h2>
-    <div class="links">
-      <a href="https://t.me/titel_official">Telegram</a>
-      <a href="https://boosty.to/escapefromeric">Boosty</a>
-      <a href="https://www.youtube.com/@CompanyTitel">YouTube</a>
-      <a href="mailto:titel.studio@mail.ru">titel.studio@mail.ru</a>
+    <div class="wrap">
+      <h2>Связь</h2>
+      <div class="links">
+        <a href="https://t.me/titel_official">Telegram</a>
+        <a href="https://boosty.to/escapefromeric">Boosty</a>
+        <a href="https://www.youtube.com/@CompanyTitel">YouTube</a>
+        <a href="mailto:titel.studio@mail.ru">titel.studio@mail.ru</a>
+      </div>
     </div>
   </section>
 
@@ -148,10 +450,85 @@
 
 <footer>
   <div class="wrap row">
-    <div>© 2026 TITEL. Escape From Eric.</div>
-    <div>Все права защищены. Материалы игры не подлежат повторному использованию.</div>
+    <div>
+      <div class="brand">TITEL</div>
+      <div style="margin-top:6px">© 2026 TITEL. Escape From Eric.</div>
+    </div>
+    <div class="legal">
+      Все права защищены. Материалы игры не подлежат повторному использованию.
+      Игра содержит сцены насилия и резкие звуки.
+    </div>
   </div>
 </footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const SUPABASE_URL = 'https://fgzngrvhahgigwnygerq.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_YYOatwvrCGIMRC8SMG9DYw_x9f5FZWj';
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const authBtn = document.getElementById('auth-btn');
+
+  function showUser(user) {
+    if (user) {
+      const name = user.user_metadata?.full_name
+                || user.user_metadata?.user_name
+                || user.email || 'Игрок';
+      authBtn.textContent = name;
+      authBtn.title = 'Нажми, чтобы выйти';
+    } else {
+      authBtn.textContent = 'Войти';
+      authBtn.title = '';
+    }
+  }
+
+  async function signIn(provider) {
+    const { error } = await sb.auth.signInWithOAuth({
+      provider: provider,
+      options: { redirectTo: window.location.origin + window.location.pathname }
+    });
+    if (error) alert('Ошибка входа: ' + error.message);
+  }
+
+  // Меню выбора сервиса: Google / GitHub
+  let menu = null;
+  function closeMenu() { if (menu) { menu.remove(); menu = null; } }
+  function openMenu() {
+    closeMenu();
+    menu = document.createElement('div');
+    menu.style.cssText = 'position:fixed;right:22px;top:62px;background:#0d0d13;' +
+      'border:1px solid #2a2a36;border-radius:6px;padding:8px;z-index:60;display:flex;' +
+      'flex-direction:column;gap:6px;box-shadow:0 18px 40px -12px #000;';
+    [['Google', 'google'], ['GitHub', 'github']].forEach(function (p) {
+      const b = document.createElement('button');
+      b.textContent = 'Войти через ' + p[0];
+      b.style.cssText = 'background:transparent;border:1px solid #1c1c26;color:#e7e7ee;' +
+        'padding:10px 18px;border-radius:4px;cursor:pointer;font-size:13.5px;text-align:left;';
+      b.onmouseenter = function () { b.style.borderColor = '#e03535'; };
+      b.onmouseleave = function () { b.style.borderColor = '#1c1c26'; };
+      b.onclick = function () { closeMenu(); signIn(p[1]); };
+      menu.appendChild(b);
+    });
+    document.body.appendChild(menu);
+  }
+
+  authBtn.addEventListener('click', async function (e) {
+    e.preventDefault();
+    const { data: { session } } = await sb.auth.getSession();
+    if (session) {
+      await sb.auth.signOut();
+      showUser(null);
+    } else {
+      menu ? closeMenu() : openMenu();
+    }
+  });
+  document.addEventListener('click', function (e) {
+    if (menu && !menu.contains(e.target) && e.target !== authBtn) closeMenu();
+  });
+
+  sb.auth.getSession().then(({ data: { session } }) => showUser(session?.user || null));
+  sb.auth.onAuthStateChange((_event, session) => showUser(session?.user || null));
+</script>
 
 </body>
 </html>
