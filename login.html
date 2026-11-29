@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Вход в игру — TITEL</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#06060a">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<style>
+  :root {
+    --bg: #06060a;
+    --panel: #0d0d13;
+    --panel-2: #11111a;
+    --line: #1c1c26;
+    --line-2: #2a2a36;
+    --text: #e7e7ee;
+    --muted: #8b8b98;
+    --dim: #5c5c68;
+    --blood: #b3151b;
+    --green: #6cff4f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
+  body {
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    line-height: 1.6;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 16px;
+    background:
+      radial-gradient(120% 90% at 50% 0%, rgba(179,21,27,.16) 0%, transparent 55%),
+      var(--bg);
+  }
+  .card {
+    width: 100%;
+    max-width: 440px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 26px 24px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.55);
+  }
+  .brand {
+    font-size: 12px;
+    letter-spacing: .32em;
+    color: var(--dim);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  h1 { font-size: 24px; margin: 0 0 4px; letter-spacing: .02em; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 20px; }
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 12px 14px;
+    margin: 8px 0;
+    border: 1px solid var(--line-2);
+    border-radius: 9px;
+    background: var(--panel-2);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+    text-align: center;
+    transition: border-color .15s, background .15s;
+  }
+  .btn:hover { border-color: #3a3a4a; background: #15151f; }
+  .btn.primary { background: var(--blood); border-color: #d02329; font-weight: 600; }
+  .btn.primary:hover { background: #c9181f; }
+  .btn.ghost { background: transparent; color: var(--muted); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .input {
+    display: block;
+    width: 100%;
+    padding: 12px 14px;
+    margin: 8px 0;
+    border: 1px solid var(--line-2);
+    border-radius: 9px;
+    background: #09090f;
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+  }
+  .input:focus { outline: none; border-color: #4a2a2e; }
+  .msg { min-height: 20px; font-size: 13px; color: #e8a0a0; margin: 8px 0 0; }
+  .msg.ok { color: var(--green); }
+  .hidden { display: none !important; }
+  .code {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 34px;
+    letter-spacing: .22em;
+    text-align: center;
+    padding: 18px 10px;
+    margin: 14px 0 6px;
+    border: 1px dashed #3a3a4a;
+    border-radius: 10px;
+    background: #08080d;
+    color: #ffd764;
+    user-select: all;
+  }
+  .hint { font-size: 13px; color: var(--muted); }
+  .steps { font-size: 14px; color: var(--muted); padding-left: 18px; margin: 14px 0; }
+  .steps li { margin: 4px 0; }
+  .who { font-size: 13px; color: var(--green); margin: 0 0 16px; word-break: break-all; }
+  .captcha { margin: 10px 0; min-height: 65px; }
+  .foot { margin-top: 18px; font-size: 12px; color: var(--dim); text-align: center; }
+  .foot a { color: var(--muted); }
+  .sep { height: 1px; background: var(--line); margin: 18px 0; }
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="brand">TITEL</div>
+
+  <!-- Вход -->
+  <section id="view-auth">
+    <h1>Вход в игру</h1>
+    <p class="sub">Один аккаунт для сайта и Escape From Eric.</p>
+
+    <button class="btn" id="btn-google" type="button">Войти через Google</button>
+    <button class="btn" id="btn-github" type="button">Войти через GitHub</button>
+    <button class="btn ghost" id="btn-email" type="button">Войти по почте</button>
+
+    <div id="email-form" class="hidden">
+      <div class="sep"></div>
+      <input class="input" id="email" type="email" placeholder="Почта" autocomplete="email" inputmode="email">
+      <input class="input" id="pass" type="password" placeholder="Пароль" autocomplete="current-password">
+      <div class="captcha" id="turnstile"></div>
+      <button class="btn primary" id="btn-login" type="button">Войти</button>
+      <button class="btn ghost" id="btn-signup" type="button">Создать аккаунт</button>
+    </div>
+
+    <p class="msg" id="auth-msg"></p>
+  </section>
+
+  <!-- Код для игры -->
+  <section id="view-code" class="hidden">
+    <h1>Код для игры</h1>
+    <p class="who" id="who"></p>
+
+    <ol class="steps">
+      <li>Открой Escape From Eric.</li>
+      <li>Аккаунт → «Войти через сайт».</li>
+      <li>Введи код ниже и нажми «Войти».</li>
+    </ol>
+
+    <div class="code" id="code">········</div>
+    <p class="hint" id="code-hint">Код одноразовый и живёт 15 минут.</p>
+
+    <button class="btn primary" id="btn-copy" type="button">Скопировать код</button>
+    <button class="btn ghost" id="btn-new" type="button">Получить новый код</button>
+
+    <div class="sep"></div>
+    <button class="btn ghost" id="btn-out" type="button">Выйти из аккаунта</button>
+    <p class="msg" id="code-msg"></p>
+  </section>
+
+  <p class="foot">
+    <a href="index.html">← На главную</a> ·
+    <a href="privacy.html">Приватность</a> ·
+    <a href="license.html">Лицензия</a>
+  </p>
+</main>
+
+<script>
+  const SUPABASE_URL = 'https://fgzngrvhahgigwnygerq.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_YYOatwvrCGIMRC8SMG9DYw_x9f5FZWj';
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  // Cloudflare Turnstile: почтовый вход защищён капчей (она включена в Supabase).
+  const TURNSTILE_SITE_KEY = '0x4AAAAAAGXOxDmuHpgacwlH';
+  let turnstileWidget = null;
+  let captchaToken = '';
+  let codeTimer = null;
+  let codeLeft = 0;
+
+  const $ = (id) => document.getElementById(id);
+
+  function show(view) {
+    $('view-auth').classList.toggle('hidden', view !== 'auth');
+    $('view-code').classList.toggle('hidden', view !== 'code');
+  }
+
+  function setMsg(el, text, ok) {
+    const node = $(el);
+    node.textContent = text || '';
+    node.classList.toggle('ok', !!ok);
+  }
+
+  // --- OAuth ---
+  // Возвращаемся на главную: этот адрес точно разрешён в Supabase.
+  // Флаг в localStorage говорит index.html вернуть игрока сюда.
+  function oauth(provider) {
+    localStorage.setItem('efe_game_login', '1');
+    sb.auth.signInWithOAuth({
+      provider: provider,
+      options: { redirectTo: location.origin + location.pathname.replace(/login\.html$/, '') }
+    }).then(({ error }) => {
+      if (error) {
+        localStorage.removeItem('efe_game_login');
+        setMsg('auth-msg', 'Ошибка входа: ' + error.message);
+      }
+    });
+  }
+
+  // --- Почта ---
+  function renderTurnstile() {
+    const box = $('turnstile');
+    if (!box || turnstileWidget !== null) return;
+    if (!window.turnstile) {
+      box.textContent = 'Капча не загрузилась — отключи блокировщик.';
+      return;
+    }
+    turnstileWidget = turnstile.render(box, {
+      sitekey: TURNSTILE_SITE_KEY,
+      theme: 'dark',
+      callback: (t) => { captchaToken = t; }
+    });
+  }
+
+  function resetTurnstile() {
+    captchaToken = '';
+    if (window.turnstile && turnstileWidget !== null) {
+      try { turnstile.reset(turnstileWidget); } catch (e) {}
+    }
+  }
+
+  async function emailAuth(mode) {
+    const email = $('email').value.trim();
+    const pass = $('pass').value;
+    if (!email || !pass) { setMsg('auth-msg', 'Введи почту и пароль.'); return; }
+    if (!captchaToken) { setMsg('auth-msg', 'Подтверди капчу.'); return; }
+
+    setMsg('auth-msg', 'Проверяю…');
+    try {
+      const r = mode === 'signup'
+        ? await sb.auth.signUp({ email, password: pass, options: { captchaToken } })
+        : await sb.auth.signInWithPassword({ email, password: pass, options: { captchaToken } });
+
+      if (r.error) {
+        setMsg('auth-msg', r.error.message);
+        resetTurnstile();
+        return;
+      }
+      if (mode === 'signup' && !r.data.session) {
+        setMsg('auth-msg', 'Письмо отправлено — подтверди адрес, потом войди.', true);
+        resetTurnstile();
+        return;
+      }
+      setMsg('auth-msg', '');
+      render(r.data.session);
+    } catch (e) {
+      setMsg('auth-msg', 'Ошибка: ' + (e && e.message ? e.message : e));
+      resetTurnstile();
+    }
+  }
+
+  // --- Код ---
+  async function newCode() {
+    setMsg('code-msg', 'Получаю код…', true);
+    $('btn-new').disabled = true;
+
+    const { data, error } = await sb.rpc('create_game_code');
+    $('btn-new').disabled = false;
+
+    if (error || !data || !data.ok) {
+      const reason = error ? error.message : (data && data.error) || 'неизвестно';
+      setMsg('code-msg', 'Не удалось получить код: ' + reason);
+      return;
+    }
+
+    setMsg('code-msg', '', true);
+    showCode(data.code, data.expires_in || 900);
+  }
+
+  function showCode(code, seconds) {
+    const pretty = code.slice(0, 4) + '-' + code.slice(4);
+    $('code').textContent = pretty;
+    codeLeft = seconds;
+
+    if (codeTimer) clearInterval(codeTimer);
+    tick();
+    codeTimer = setInterval(tick, 1000);
+  }
+
+  function tick() {
+    if (codeLeft <= 0) {
+      clearInterval(codeTimer);
+      codeTimer = null;
+      $('code-hint').textContent = 'Код истёк. Получи новый.';
+      return;
+    }
+    const m = Math.floor(codeLeft / 60);
+    const s = codeLeft % 60;
+    $('code-hint').textContent = 'Код одноразовый. Осталось ' + m + ':' + (s < 10 ? '0' : '') + s;
+    codeLeft--;
+  }
+
+  async function copyCode() {
+    const text = $('code').textContent.replace(/[^A-Z0-9]/gi, '');
+    try {
+      await navigator.clipboard.writeText(text);
+      setMsg('code-msg', 'Код скопирован.', true);
+    } catch (e) {
+      // Без буфера обмена выделяем код, чтобы скопировать вручную.
+      const range = document.createRange();
+      range.selectNodeContents($('code'));
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      setMsg('code-msg', 'Нажми Ctrl+C, чтобы скопировать.');
+    }
+  }
+
+  function render(session) {
+    const user = session && session.user;
+    if (!user) {
+      show('auth');
+      $('who').textContent = '';
+      return;
+    }
+    const name = (user.user_metadata && (user.user_metadata.full_name || user.user_metadata.user_name))
+              || user.email || 'Игрок';
+    $('who').textContent = name + (user.email ? ' · ' + user.email : '');
+    show('code');
+    newCode();
+  }
+
+  // --- События ---
+  $('btn-google').onclick = () => oauth('google');
+  $('btn-github').onclick = () => oauth('github');
+  $('btn-email').onclick = () => {
+    $('email-form').classList.remove('hidden');
+    $('btn-email').classList.add('hidden');
+    renderTurnstile();
+    $('email').focus();
+  };
+  $('btn-login').onclick = () => emailAuth('login');
+  $('btn-signup').onclick = () => emailAuth('signup');
+  $('pass').addEventListener('keydown', (e) => { if (e.key === 'Enter') emailAuth('login'); });
+  $('btn-new').onclick = newCode;
+  $('btn-copy').onclick = copyCode;
+  $('btn-out').onclick = async () => {
+    await sb.auth.signOut();
+    if (codeTimer) { clearInterval(codeTimer); codeTimer = null; }
+    $('code').textContent = '········';
+    render(null);
+  };
+
+  // --- Старт ---
+  sb.auth.getSession().then(({ data }) => {
+    if (data && data.session) localStorage.removeItem('efe_game_login');
+    render(data ? data.session : null);
+  });
+
+  sb.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') render(session);
+  });
+</script>
+</body>
+</html>

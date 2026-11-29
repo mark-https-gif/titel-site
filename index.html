@@ -274,6 +274,18 @@
   .auth-geo:empty { display: none; }
   .auth-geo.warn { color: #ffb04a; }
   .auth-captcha { display: flex; justify-content: center; min-height: 65px; }
+  /* Аккаунт: кто вошёл и код для игры */
+  .auth-who {
+    font-size: 12px; color: #8b8b98; padding: 2px 4px 4px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .auth-code {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 26px; letter-spacing: .18em; text-align: center;
+    color: #ffd764; background: #08080c; border: 1px dashed #3a3a4a;
+    border-radius: 4px; padding: 12px 6px; user-select: all;
+  }
+  .auth-note { font-size: 11.5px; color: #6f6f7c; line-height: 1.45; padding: 0 2px; }
 
   @media (max-width: 820px) {
     .two, .req, .shots { grid-template-columns: 1fr; }
@@ -656,17 +668,110 @@
 
   const authBtn = document.getElementById('auth-btn');
 
+  let currentUser = null;
+
   function showUser(user) {
+    currentUser = user || null;
     if (user) {
       const name = user.user_metadata?.full_name
                 || user.user_metadata?.user_name
                 || user.email || 'Игрок';
       authBtn.textContent = name;
-      authBtn.title = 'Нажми, чтобы выйти';
+      authBtn.title = 'Аккаунт';
     } else {
       authBtn.textContent = 'Войти';
       authBtn.title = '';
     }
+  }
+
+  // Возврат с Google/GitHub: login.html уводил на главную (этот адрес
+  // точно разрешён в Supabase) и ставил флаг. Сессия уже в localStorage,
+  // поэтому просто возвращаем игрока на страницу входа в игру.
+  function maybeBackToLogin(session) {
+    if (!session) return false;
+    if (localStorage.getItem('efe_game_login') !== '1') return false;
+    localStorage.removeItem('efe_game_login');
+    location.replace('login.html');
+    return true;
+  }
+
+  // --- Меню аккаунта: код для входа в игру ---
+  let accountPanel = null;
+
+  function closeAccount() {
+    if (accountPanel) { accountPanel.remove(); accountPanel = null; }
+  }
+
+  function openAccount() {
+    closeMenu(); closeEmail(); closeAccount();
+    accountPanel = document.createElement('div');
+    accountPanel.className = 'auth-menu';
+    accountPanel.innerHTML =
+      '<div class="auth-who"></div>' +
+      '<button class="auth-item" id="acc-game" type="button">Войти в игру</button>' +
+      '<button class="auth-item" id="acc-page" type="button">Страница входа в игру</button>' +
+      '<button class="auth-item" id="acc-out" type="button">Выйти</button>';
+    document.body.appendChild(accountPanel);
+
+    const u = currentUser;
+    const name = u
+      ? (u.user_metadata?.full_name || u.user_metadata?.user_name || u.email || 'Игрок')
+      : 'Игрок';
+    accountPanel.querySelector('.auth-who').textContent = name;
+
+    document.getElementById('acc-page').onclick = function () {
+      location.href = 'login.html';
+    };
+    document.getElementById('acc-game').onclick = async function () {
+      const btn = this;
+      btn.disabled = true;
+      btn.textContent = 'Получаю код…';
+      const { data, error } = await sb.rpc('create_game_code');
+      if (error || !data || !data.ok) {
+        btn.disabled = false;
+        btn.textContent = 'Не удалось. Попробуй ещё раз';
+        return;
+      }
+      showGameCode(data.code);
+    };
+    document.getElementById('acc-out').onclick = async function () {
+      await sb.auth.signOut();
+      showUser(null);
+      closeAccount();
+    };
+  }
+
+  function showGameCode(code) {
+    if (!accountPanel) return;
+    const pretty = code.slice(0, 4) + '-' + code.slice(4);
+    accountPanel.innerHTML =
+      '<div class="auth-who">Код для входа в игру</div>' +
+      '<div class="auth-code">' + pretty + '</div>' +
+      '<div class="auth-note">Игра → Аккаунт → «Войти через сайт» → введи код. ' +
+        'Код одноразовый и живёт 15 минут.</div>' +
+      '<button class="auth-item" id="acc-copy" type="button">Скопировать код</button>' +
+      '<button class="auth-item" id="acc-new" type="button">Новый код</button>' +
+      '<button class="auth-item" id="acc-close" type="button">Закрыть</button>';
+
+    document.getElementById('acc-copy').onclick = async function () {
+      try {
+        await navigator.clipboard.writeText(code);
+        this.textContent = 'Скопировано';
+      } catch (e) {
+        const r = document.createRange();
+        r.selectNodeContents(accountPanel.querySelector('.auth-code'));
+        const s = window.getSelection();
+        s.removeAllRanges();
+        s.addRange(r);
+        this.textContent = 'Нажми Ctrl+C';
+      }
+    };
+    document.getElementById('acc-new').onclick = function () {
+      openAccount();
+      const g = document.getElementById('acc-game');
+      if (g) g.click();
+    };
+    document.getElementById('acc-close').onclick = closeAccount;
   }
 
   async function signIn(provider) {
@@ -817,8 +922,9 @@
     e.preventDefault();
     const { data: { session } } = await sb.auth.getSession();
     if (session) {
-      await sb.auth.signOut();
-      showUser(null);
+      // Раньше клик по нику сразу выходил из аккаунта — и получить код
+      // для игры было негде. Теперь открывается меню аккаунта.
+      openAccount();
     } else {
       menu ? closeMenu() : openMenu();
     }
@@ -834,6 +940,7 @@
 
   sb.auth.getSession().then(({ data: { session } }) => {
     showUser(session?.user || null);
+    if (maybeBackToLogin(session)) return;
     // Из игры кнопка «Войти через сайт» открывает адрес с #login —
     // сразу показываем меню входа, без лишних кликов.
     if (!session && location.hash === '#login') openMenu();
@@ -841,6 +948,7 @@
   });
   sb.auth.onAuthStateChange((event, session) => {
     showUser(session?.user || null);
+    if (maybeBackToLogin(session)) return;
     // После возврата с Google/GitHub пишем вход в журнал один раз за сессию.
     if (event === 'SIGNED_IN' && session?.user && !loggedThisSession) {
       loggedThisSession = true;
