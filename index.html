@@ -215,12 +215,68 @@
   footer .brand { color: #6a6a78; font-size: 11px; letter-spacing: .3em; }
   .legal { max-width: 460px; line-height: 1.6; }
 
+  /* ---------- cookie ---------- */
+  .cookie {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 80;
+    background: rgba(9,9,14,.97); border-top: 1px solid var(--line-2);
+    padding: 15px 0; backdrop-filter: blur(12px);
+    box-shadow: 0 -18px 40px -24px #000;
+  }
+  .cookie[hidden] { display: none; }
+  .cookie .inner { display: flex; gap: 20px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .cookie p { margin: 0; color: var(--muted); font-size: 13px; max-width: 720px; line-height: 1.6; }
+  .cookie p b { color: var(--text); font-weight: 600; }
+  .cookie .acts { display: flex; gap: 8px; flex-shrink: 0; }
+  .cookie button {
+    font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    padding: 10px 18px; border-radius: 4px; transition: .15s; white-space: nowrap;
+  }
+  .cookie .c-nec { background: transparent; border: 1px solid var(--line-2); color: var(--muted); }
+  .cookie .c-nec:hover { color: var(--text); border-color: #4a4a58; }
+  .cookie .c-ok { background: linear-gradient(180deg, #c11f24, #8b1014); border: 1px solid #e03535; color: #fff; }
+  .cookie .c-ok:hover { background: linear-gradient(180deg, #d92b2b, #a11418); }
+  footer .cookie-link { color: #5c5c68; border-bottom: 1px dashed #33333f; }
+  footer .cookie-link:hover { color: var(--text); }
+
+  /* ---------- вход ---------- */
+  .auth-menu {
+    position: fixed; right: 22px; top: 62px; z-index: 60; width: 258px;
+    background: #0d0d13; border: 1px solid #2a2a36; border-radius: 6px;
+    padding: 8px; display: flex; flex-direction: column; gap: 6px;
+    box-shadow: 0 18px 40px -12px #000;
+  }
+  .auth-item {
+    background: transparent; border: 1px solid #1c1c26; color: #e7e7ee;
+    padding: 10px 14px; border-radius: 4px; cursor: pointer;
+    font-size: 13.5px; text-align: left; transition: .15s; font-family: inherit;
+  }
+  .auth-item:hover { border-color: #e03535; }
+  .auth-input {
+    background: #08080c; border: 1px solid #1c1c26; color: #e7e7ee;
+    padding: 10px 12px; border-radius: 4px; font-size: 13.5px; outline: none;
+    font-family: inherit; width: 100%;
+  }
+  .auth-input:focus { border-color: #e03535; }
+  .auth-input::placeholder { color: #55555f; }
+  .auth-row { display: flex; gap: 6px; }
+  .auth-go {
+    flex: 1; background: linear-gradient(180deg, #c11f24, #8b1014);
+    border: 1px solid #e03535; color: #fff; padding: 10px; border-radius: 4px;
+    cursor: pointer; font-size: 13px; font-weight: 600; font-family: inherit;
+  }
+  .auth-go:hover { background: linear-gradient(180deg, #d92b2b, #a11418); }
+  .auth-go.ghost { background: transparent; border-color: #2a2a36; color: #c9c9d3; }
+  .auth-go.ghost:hover { background: rgba(255,255,255,.04); }
+  .auth-msg { color: #ff8f8f; font-size: 12px; line-height: 1.45; }
+  .auth-msg:empty { display: none; }
+
   @media (max-width: 820px) {
     .two, .req, .shots { grid-template-columns: 1fr; }
     .shot.big { grid-column: span 1; }
     section { padding: 56px 0; }
     .hero { padding: 64px 0 56px; }
     nav a:not(#auth-btn) { display: none; }
+    .auth-menu { left: 22px; right: 22px; width: auto; }
   }
 </style>
 </head>
@@ -281,7 +337,7 @@
             Свет и шум выдают. Тишина — единственный союзник.
           </p>
           <div class="quote">
-            «Провал под карту — не смерть. Это Бэкрумсы. И оттуда ещё никто не возвращался прежним.»
+            «Парадная дверь — три замка. Четвёртый ключ нужен, чтобы уйти.»
           </div>
           <p>
             В игре есть режим мультиплеера: свои лобби, PvP-мутаторы и голосовой чат.
@@ -301,8 +357,8 @@
           </div>
           <div class="card">
             <div class="ico">◈</div>
-            <h3>Бэкрумсы</h3>
-            <p>Упал под карту — попал в жёлтые коридоры. Выход есть, но он не там, где ждёшь.</p>
+            <h3>Четыре ключа</h3>
+            <p>Все четыре ключа — условие выхода. Три замка на двери, четвёртый — на счётчике.</p>
           </div>
         </div>
       </div>
@@ -318,7 +374,6 @@
         <div class="shot"><span>Второй этаж</span></div>
         <div class="shot"><span>Подвал</span></div>
         <div class="shot"><span>Двор · ночь</span></div>
-        <div class="shot"><span>Бэкрумсы</span></div>
       </div>
       <div class="req-note">Скриншоты обновляются вместе с релизом. Полные сборки — в Telegram-канале TITEL.</div>
     </div>
@@ -428,8 +483,8 @@
         <p>Нет. В релизе только Lua-контент в песочнице: так мод не может выйти за пределы игры и не ломает античит.</p>
       </details>
       <details>
-        <summary>Что с Бэкрумсами?</summary>
-        <p>Это не экран поражения. Провал под карту переносит в жёлтые коридоры, откуда есть выход — но придётся поискать.</p>
+        <summary>Как работает вход в аккаунт?</summary>
+        <p>На компьютере — GitHub или почта, на телефоне — Google или почта. В игре есть пункт «Войти через сайт». Сессия запоминается через cookie; рекламных cookie нет.</p>
       </details>
     </div>
   </section>
@@ -452,7 +507,7 @@
   <div class="wrap row">
     <div>
       <div class="brand">TITEL</div>
-      <div style="margin-top:6px">© 2026 TITEL. Escape From Eric.</div>
+      <div style="margin-top:6px">© 2026 TITEL. Escape From Eric. · <a href="license.html" class="cookie-link">Лицензия</a> · <a href="#" class="cookie-link" id="cookie-open">Настройки cookie</a></div>
     </div>
     <div class="legal">
       Все права защищены. Материалы игры не подлежат повторному использованию.
@@ -460,6 +515,21 @@
     </div>
   </div>
 </footer>
+
+<div class="cookie" id="cookie" hidden>
+  <div class="wrap inner">
+    <p>
+      <b>Мы используем cookie.</b> Без них не работают вход через Google, GitHub и почту,
+      а также запоминание того, что вы вошли. Остальные — только чтобы сайт помнил ваши
+      настройки. Нажимая «Принять», вы соглашаетесь на их использование.
+      <a href="#" id="cookie-more" style="color:#8b8b98;border-bottom:1px dashed #33333f">Подробнее</a>
+    </p>
+    <div class="acts">
+      <button class="c-nec" id="cookie-nec" type="button">Только необходимые</button>
+      <button class="c-ok" id="cookie-ok" type="button">Принять</button>
+    </div>
+  </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -490,26 +560,85 @@
     if (error) alert('Ошибка входа: ' + error.message);
   }
 
-  // Меню выбора сервиса: Google / GitHub
+  // --- Платформа: на телефоне Google, на компьютере GitHub; почта везде ---
+  const isPhone = /Android|iPhone|iPad|iPod|Mobile|IEMobile|Opera Mini/i.test(navigator.userAgent);
+  const providers = isPhone ? [['Google', 'google']] : [['GitHub', 'github']];
+
   let menu = null;
+  let emailPanel = null;
+
   function closeMenu() { if (menu) { menu.remove(); menu = null; } }
+  function closeEmail() { if (emailPanel) { emailPanel.remove(); emailPanel = null; } }
+
+  function mkBtn(text, cls, onClick) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = cls;
+    b.textContent = text;
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
   function openMenu() {
-    closeMenu();
+    closeMenu(); closeEmail();
     menu = document.createElement('div');
-    menu.style.cssText = 'position:fixed;right:22px;top:62px;background:#0d0d13;' +
-      'border:1px solid #2a2a36;border-radius:6px;padding:8px;z-index:60;display:flex;' +
-      'flex-direction:column;gap:6px;box-shadow:0 18px 40px -12px #000;';
-    [['Google', 'google'], ['GitHub', 'github']].forEach(function (p) {
-      const b = document.createElement('button');
-      b.textContent = 'Войти через ' + p[0];
-      b.style.cssText = 'background:transparent;border:1px solid #1c1c26;color:#e7e7ee;' +
-        'padding:10px 18px;border-radius:4px;cursor:pointer;font-size:13.5px;text-align:left;';
-      b.onmouseenter = function () { b.style.borderColor = '#e03535'; };
-      b.onmouseleave = function () { b.style.borderColor = '#1c1c26'; };
-      b.onclick = function () { closeMenu(); signIn(p[1]); };
-      menu.appendChild(b);
+    menu.className = 'auth-menu';
+    providers.forEach(function (p) {
+      menu.appendChild(mkBtn('Войти через ' + p[0], 'auth-item', function () {
+        closeMenu();
+        signIn(p[1]);
+      }));
     });
+    menu.appendChild(mkBtn('Войти по почте', 'auth-item', openEmailForm));
     document.body.appendChild(menu);
+  }
+
+  function openEmailForm() {
+    closeMenu(); closeEmail();
+    emailPanel = document.createElement('div');
+    emailPanel.className = 'auth-menu';
+    emailPanel.innerHTML =
+      '<input class="auth-input" id="auth-email" type="email" placeholder="Почта" ' +
+        'autocomplete="email" inputmode="email">' +
+      '<input class="auth-input" id="auth-pass" type="password" placeholder="Пароль" ' +
+        'autocomplete="current-password">' +
+      '<div class="auth-row">' +
+        '<button class="auth-go" id="auth-do-login" type="button">Войти</button>' +
+        '<button class="auth-go ghost" id="auth-do-signup" type="button">Создать</button>' +
+      '</div>' +
+      '<div class="auth-msg" id="auth-msg"></div>' +
+      '<button class="auth-item" id="auth-cancel" type="button">Отмена</button>';
+    document.body.appendChild(emailPanel);
+
+    document.getElementById('auth-cancel').onclick = closeEmail;
+    document.getElementById('auth-do-login').onclick = function () { emailAuth('login'); };
+    document.getElementById('auth-do-signup').onclick = function () { emailAuth('signup'); };
+    emailPanel.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') emailAuth('login');
+    });
+    document.getElementById('auth-email').focus();
+  }
+
+  async function emailAuth(mode) {
+    const email = (document.getElementById('auth-email').value || '').trim();
+    const pass = document.getElementById('auth-pass').value || '';
+    const msg = document.getElementById('auth-msg');
+    if (!email || pass.length < 6) { msg.textContent = 'Нужна почта и пароль от 6 символов.'; return; }
+    msg.textContent = 'Подожди…';
+    try {
+      const r = mode === 'signup'
+        ? await sb.auth.signUp({ email: email, password: pass })
+        : await sb.auth.signInWithPassword({ email: email, password: pass });
+      if (r.error) { msg.textContent = r.error.message; return; }
+      if (mode === 'signup' && !r.data.session) {
+        msg.textContent = 'Письмо отправлено — подтверди адрес, потом войди.';
+        return;
+      }
+      showUser(r.data.user);
+      closeEmail();
+    } catch (err) {
+      msg.textContent = 'Ошибка: ' + (err && err.message ? err.message : err);
+    }
   }
 
   authBtn.addEventListener('click', async function (e) {
@@ -524,10 +653,39 @@
   });
   document.addEventListener('click', function (e) {
     if (menu && !menu.contains(e.target) && e.target !== authBtn) closeMenu();
+    if (emailPanel && !emailPanel.contains(e.target) && e.target !== authBtn) closeEmail();
   });
 
   sb.auth.getSession().then(({ data: { session } }) => showUser(session?.user || null));
   sb.auth.onAuthStateChange((_event, session) => showUser(session?.user || null));
+
+  // --- Cookie-баннер: показывается, пока пользователь не выбрал вариант ---
+  const cookieBar = document.getElementById('cookie');
+  const COOKIE_KEY = 'efe-cookie-consent';
+
+  function readConsent() {
+    try { return localStorage.getItem(COOKIE_KEY); } catch (e) { return null; }
+  }
+  function writeConsent(v) {
+    try { localStorage.setItem(COOKIE_KEY, v); } catch (e) {}
+    try { document.cookie = 'efe_consent=' + v + '; path=/; max-age=31536000; SameSite=Lax'; } catch (e) {}
+  }
+  function openCookie() { cookieBar.hidden = false; }
+  function closeCookie() { cookieBar.hidden = true; }
+
+  if (!readConsent()) openCookie();
+
+  document.getElementById('cookie-ok').onclick = function () { writeConsent('all'); closeCookie(); };
+  document.getElementById('cookie-nec').onclick = function () { writeConsent('necessary'); closeCookie(); };
+  document.getElementById('cookie-open').addEventListener('click', function (e) { e.preventDefault(); openCookie(); });
+  document.getElementById('cookie-more').addEventListener('click', function (e) {
+    e.preventDefault();
+    alert('Cookie на сайте Escape From Eric:\n\n' +
+      '• efe-cookie-consent — ваш выбор по cookie (хранится локально).\n' +
+      '• Сессия входа (Supabase) — чтобы вы не вводили почту/пароль каждый раз.\n\n' +
+      'Без них вход через Google, GitHub и почту работать не будет. ' +
+      'Рекламных и аналитических cookie на сайте нет.');
+  });
 </script>
 
 </body>
