@@ -235,6 +235,10 @@
   // и капча «залипает» навсегда. Поэтому держим свою ссылку.
   let turnstileApi = null;
   let turnstileWanted = false;
+  // Сколько раз подряд Cloudflare отказал в проверке. Разовый отказ
+  // (600010, 300xxx, таймаут) обычно лечится повтором, поэтому первые
+  // два раза повторяем сами, а кнопку показываем только потом.
+  let turnstileFails = 0;
 
   function turnstileReady() {
     return !!(window.turnstile && typeof window.turnstile.render === 'function');
@@ -253,6 +257,17 @@
 
     turnstileWanted = true;
     captchaToken = '';
+    clearTimeout(renderTurnstile.retryTimer);
+
+    // Старый виджет снимаем по-честному: если просто стереть разметку,
+    // Cloudflare помнит его в своём реестре и следующий render падает
+    // с ошибкой «widget already exists».
+    if (turnstileWidget !== null) {
+      const old = turnstileApi || window.turnstile;
+      if (old && typeof old.remove === 'function') {
+        try { old.remove(turnstileWidget); } catch (e) {}
+      }
+    }
     turnstileWidget = null;
     box.innerHTML = '';
 
@@ -282,18 +297,33 @@
         sitekey: TURNSTILE_SITE_KEY,
         theme: 'dark',
         language: 'ru',
-        callback: function (t) { captchaToken = t; },
+        callback: function (t) { captchaToken = t; turnstileFails = 0; },
         'expired-callback': function () { captchaToken = ''; },
+        'timeout-callback': function () { captchaToken = ''; },
         'error-callback': function (code) {
           // 600010/300xxx — Cloudflare отказал в проверке (сеть, VPN,
-          // автоматизированный браузер). Без кнопки повтора игрок
-          // остаётся с мёртвой капчей и не может войти вообще.
+          // автоматизированный браузер). Первые два раза повторяем сами:
+          // часто это разовый сбой загрузки, и человек даже не заметит.
           captchaToken = '';
+          turnstileFails++;
+
+          if (turnstileFails <= 2) {
+            box.innerHTML = '<div class="hint">Проверка не прошла'
+              + (code ? ' (' + code + ')' : '') + '. Пробую ещё раз…</div>';
+            clearTimeout(renderTurnstile.retryTimer);
+            renderTurnstile.retryTimer = setTimeout(function () {
+              if (box.isConnected && turnstileWanted) renderTurnstile();
+            }, 1200);
+            return;
+          }
+
           box.innerHTML = '<div class="hint">Проверка не прошла'
-            + (code ? ' (' + code + ')' : '') + '. Нажми «Повторить».</div>'
+            + (code ? ' (' + code + ')' : '') + '. Нажми «Повторить».'
+            + ' Если не помогает — отключи VPN и блокировщик, либо войди'
+            + ' через Google или GitHub: там капчи нет.</div>'
             + '<button type="button" class="captcha-retry" id="captcha-retry">Повторить</button>';
           const b = $('captcha-retry');
-          if (b) b.onclick = function () { renderTurnstile(); };
+          if (b) b.onclick = function () { turnstileFails = 0; renderTurnstile(); };
         }
       });
     } catch (e) {
