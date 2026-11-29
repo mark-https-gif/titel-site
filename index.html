@@ -567,15 +567,24 @@
     if (error) alert('Ошибка входа: ' + error.message);
   }
 
-  // --- Платформа: на телефоне Google, на компьютере GitHub; почта везде ---
-  const isPhone = /Android|iPhone|iPad|iPod|Mobile|IEMobile|Opera Mini/i.test(navigator.userAgent);
-  const providers = isPhone ? [['Google', 'google']] : [['GitHub', 'github']];
+  // --- Вход: Google и GitHub на всех устройствах, плюс почта ---
+  const providers = [['Google', 'google'], ['GitHub', 'github']];
 
   let menu = null;
   let emailPanel = null;
 
   function closeMenu() { if (menu) { menu.remove(); menu = null; } }
-  function closeEmail() { if (emailPanel) { emailPanel.remove(); emailPanel = null; } }
+  function closeEmail() {
+    if (!emailPanel) return;
+    // Виджет Turnstile живёт внутри панели: убираем его вместе с ней,
+    // иначе остаётся «висячий» id и капча не отрисуется в следующий раз.
+    if (window.turnstile && turnstileWidget !== null) {
+      try { turnstile.remove(turnstileWidget); } catch (e) {}
+    }
+    turnstileWidget = null;
+    emailPanel.remove();
+    emailPanel = null;
+  }
 
   function mkBtn(text, cls, onClick) {
     const b = document.createElement('button');
@@ -696,9 +705,13 @@
       menu ? closeMenu() : openMenu();
     }
   });
+  // Клик внутри любого меню не должен его закрывать: раньше клик по
+  // «Войти по почте» всплывал до document и форма закрывалась сразу.
   document.addEventListener('click', function (e) {
-    if (menu && !menu.contains(e.target) && e.target !== authBtn) closeMenu();
-    if (emailPanel && !emailPanel.contains(e.target) && e.target !== authBtn) closeEmail();
+    if (e.target.closest && e.target.closest('.auth-menu')) return;
+    if (e.target === authBtn) return;
+    closeMenu();
+    closeEmail();
   });
 
   sb.auth.getSession().then(({ data: { session } }) => showUser(session?.user || null));
