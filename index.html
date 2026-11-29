@@ -714,7 +714,13 @@
     closeEmail();
   });
 
-  sb.auth.getSession().then(({ data: { session } }) => showUser(session?.user || null));
+  sb.auth.getSession().then(({ data: { session } }) => {
+    showUser(session?.user || null);
+    // Из игры кнопка «Войти через сайт» открывает адрес с #login —
+    // сразу показываем меню входа, без лишних кликов.
+    if (!session && location.hash === '#login') openMenu();
+    if (!session && location.hash === '#email') { openMenu(); openEmailForm(); }
+  });
   sb.auth.onAuthStateChange((_event, session) => showUser(session?.user || null));
 
   // --- Cookie-баннер: показывается, пока пользователь не выбрал вариант ---
