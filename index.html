@@ -270,6 +270,9 @@
   .auth-go.ghost:hover { background: rgba(255,255,255,.04); }
   .auth-msg { color: #ff8f8f; font-size: 12px; line-height: 1.45; }
   .auth-msg:empty { display: none; }
+  .auth-geo { color: #6f7f6f; font-size: 11.5px; line-height: 1.4; }
+  .auth-geo:empty { display: none; }
+  .auth-geo.warn { color: #ffb04a; }
   .auth-captcha { display: flex; justify-content: center; min-height: 65px; }
 
   @media (max-width: 820px) {
@@ -544,6 +547,113 @@
   const TURNSTILE_SITE_KEY = '0x4AAAAAAGXOxDmuHpgacwlH';
   let turnstileWidget = null;
 
+  // --- Геопроверка входа ---
+  // При входе смотрим, откуда пришёл человек: IP, страна, город, провайдер.
+  // Если страна не «домашняя» или провайдер похож на хостинг/VPN — помечаем
+  // попытку как подозрительную и пишем в Supabase (таблица login_events).
+  // Админка на сайте читает журнал и видит, кто откуда заходил.
+  const GEO_HOME = ['RU', 'BY', 'KZ', 'UA', 'AM', 'GE', 'MD', 'KG', 'UZ', 'TJ', 'AZ', 'LV', 'LT', 'EE'];
+  const GEO_HOSTING = /vpn|proxy|hosting|datacenter|data center|cloud|server|digitalocean|hetzner|ovh|linode|m247|nordvpn|expressvpn|surfshark|contabo|vultr|akamai|amazon|google llc|microsoft|oracle|leaseweb/i;
+
+  let geoInfo = null;
+  let geoPromise = null;
+  let loggedThisSession = false;
+
+  async function loadGeo() {
+    if (geoInfo) return geoInfo;
+    if (geoPromise) return geoPromise;
+    geoPromise = (async () => {
+      // Два бесплатных сервиса: если первый недоступен — пробуем второй.
+      try {
+        const r = await fetch('https://ipapi.co/json/', { cache: 'no-store' });
+        if (r.ok) {
+          const d = await r.json();
+          if (d && d.ip && !d.error) {
+            return { ip: d.ip, country: d.country_code, city: d.city, region: d.region, isp: d.org };
+          }
+        }
+      } catch (e) {}
+      try {
+        const r = await fetch('https://ipwho.is/', { cache: 'no-store' });
+        if (r.ok) {
+          const d = await r.json();
+          if (d && d.success && d.ip) {
+            return {
+              ip: d.ip,
+              country: d.country_code,
+              city: d.city,
+              region: d.region,
+              isp: d.connection && d.connection.isp
+            };
+          }
+        }
+      } catch (e) {}
+      return null;
+    })();
+    geoInfo = await geoPromise;
+    return geoInfo;
+  }
+
+  function geoRisk(g) {
+    if (!g || !g.country) return 'unknown';
+    if (g.isp && GEO_HOSTING.test(g.isp)) return 'vpn';
+    if (GEO_HOME.indexOf(g.country) === -1) return 'foreign';
+    return 'ok';
+  }
+
+  function geoLabel(g) {
+    if (!g) return 'не удалось определить';
+    const parts = [g.country || '?'];
+    if (g.city) parts.push(g.city);
+    if (g.isp) parts.push(g.isp);
+    return parts.join(' · ');
+  }
+
+  // Показать гео в форме входа и предупредить, если страна нетипичная.
+  async function showGeoInForm() {
+    const box = document.getElementById('auth-geo');
+    if (!box) return;
+    box.textContent = 'Проверяем, откуда вход…';
+    box.className = 'auth-geo';
+    const g = await loadGeo();
+    const risk = geoRisk(g);
+    if (risk === 'foreign') {
+      box.className = 'auth-geo warn';
+      box.textContent = '⚠ Вход из ' + geoLabel(g)
+        + '. Если это не вы — смените пароль.';
+    } else if (risk === 'vpn') {
+      box.className = 'auth-geo warn';
+      box.textContent = '⚠ Похоже на VPN/прокси: ' + geoLabel(g) + '.';
+    } else if (risk === 'ok') {
+      box.className = 'auth-geo';
+      box.textContent = 'Вход из ' + geoLabel(g) + (g.ip ? ' · ' + g.ip : '');
+    } else {
+      box.textContent = '';
+    }
+  }
+
+  // Записать попытку входа в журнал Supabase (нужен вход в аккаунт).
+  async function logLogin(kind) {
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      const u = session && session.user;
+      if (!u) return;
+      const g = await loadGeo();
+      await sb.from('login_events').insert({
+        user_id: u.id,
+        email: u.email,
+        ip: g && g.ip,
+        country: g && g.country,
+        city: g && g.city,
+        region: g && g.region,
+        isp: g && g.isp,
+        risk: geoRisk(g),
+        user_agent: (navigator.userAgent || '').slice(0, 300)
+      });
+      if (kind) console.log('[auth] вход записан:', kind);
+    } catch (e) {}
+  }
+
   const authBtn = document.getElementById('auth-btn');
 
   function showUser(user) {
@@ -619,6 +729,7 @@
       '<input class="auth-input" id="auth-pass" type="password" placeholder="Пароль" ' +
         'autocomplete="current-password">' +
       '<div class="auth-captcha" id="auth-turnstile"></div>' +
+      '<div class="auth-geo" id="auth-geo"></div>' +
       '<div class="auth-row">' +
         '<button class="auth-go" id="auth-do-login" type="button">Войти</button>' +
         '<button class="auth-go ghost" id="auth-do-signup" type="button">Создать</button>' +
@@ -635,6 +746,7 @@
     });
     document.getElementById('auth-email').focus();
     renderTurnstile();
+    showGeoInForm();
   }
 
   // Капча Turnstile: без её токена Supabase отклоняет почтовый вход.
@@ -678,8 +790,13 @@
     if (!captchaToken) { msg.textContent = 'Подтверди, что ты не робот.'; return; }
     msg.textContent = 'Подожди…';
     try {
+      const redirectTo = window.location.origin + window.location.pathname;
       const r = mode === 'signup'
-        ? await sb.auth.signUp({ email: email, password: pass, options: { captchaToken } })
+        ? await sb.auth.signUp({
+            email: email,
+            password: pass,
+            options: { captchaToken, emailRedirectTo: redirectTo }
+          })
         : await sb.auth.signInWithPassword({ email: email, password: pass, options: { captchaToken } });
       if (r.error) { msg.textContent = r.error.message; resetTurnstile(); return; }
       if (mode === 'signup' && !r.data.session) {
@@ -688,6 +805,7 @@
         return;
       }
       showUser(r.data.user);
+      logLogin('email');
       closeEmail();
     } catch (err) {
       msg.textContent = 'Ошибка: ' + (err && err.message ? err.message : err);
@@ -721,7 +839,14 @@
     if (!session && location.hash === '#login') openMenu();
     if (!session && location.hash === '#email') { openMenu(); openEmailForm(); }
   });
-  sb.auth.onAuthStateChange((_event, session) => showUser(session?.user || null));
+  sb.auth.onAuthStateChange((event, session) => {
+    showUser(session?.user || null);
+    // После возврата с Google/GitHub пишем вход в журнал один раз за сессию.
+    if (event === 'SIGNED_IN' && session?.user && !loggedThisSession) {
+      loggedThisSession = true;
+      logLogin('oauth');
+    }
+  });
 
   // --- Cookie-баннер: показывается, пока пользователь не выбрал вариант ---
   const cookieBar = document.getElementById('cookie');
