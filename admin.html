@@ -247,7 +247,9 @@
   }
 
   async function loadLobbies() {
-    const { data } = await sb.from('lobbies').select('*').order('updated_at', { ascending: false }).limit(50);
+    const { data } = await sb.from('lobbies')
+      .select('code,host_nick,players,max_players,started,version,updated_at')
+      .order('updated_at', { ascending: false }).limit(50);
     lobbies = data || [];
     renderLobbies();
   }
@@ -330,11 +332,15 @@
         : expired
           ? '<span class="badge bad">истёк</span>'
           : '<span class="badge ok">активен</span>';
+      const saved = recallCmd(t.token);
+      const cmdBtn = saved
+        ? '<button class="btn small ghost" data-cmd="' + esc(saved.token) + '" data-code="' + esc(saved.code || '') + '" type="button">Команда</button>'
+        : '<span class="dim" style="font-size:12px">только при создании</span>';
       return '<tr>' +
         '<td class="dim">' + when(t.created_at) + '</td>' +
         '<td class="dim">' + when(t.expires_at) + '</td>' +
         '<td>' + status + '</td>' +
-        '<td style="text-align:right"><button class="btn small ghost" data-cmd="' + esc(t.token) + '" type="button">Команда</button></td>' +
+        '<td style="text-align:right">' + cmdBtn + '</td>' +
       '</tr>';
     }).join('');
   }
@@ -345,13 +351,41 @@
     return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
   }
 
+  // В базе хранится только SHA-256: утечка таблицы не даёт войти наблюдателем.
+  async function sha256Hex(text) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  // Открытый токен помним только в этом браузере — чтобы команду можно было
+  // скопировать ещё раз. На сервер он не попадает.
+  function rememberCmd(hash, token, code) {
+    try {
+      const all = JSON.parse(localStorage.getItem('efe_admin_cmds') || '{}');
+      all[hash] = { token, code, at: Date.now() };
+      const keys = Object.keys(all).sort((a, b) => all[b].at - all[a].at).slice(0, 30);
+      const trimmed = {};
+      keys.forEach(k => { trimmed[k] = all[k]; });
+      localStorage.setItem('efe_admin_cmds', JSON.stringify(trimmed));
+    } catch (e) {}
+  }
+
+  function recallCmd(hash) {
+    try {
+      const all = JSON.parse(localStorage.getItem('efe_admin_cmds') || '{}');
+      return all[hash] || null;
+    } catch (e) { return null; }
+  }
+
   async function watch(code) {
     const token = randomToken();
+    const hash = await sha256Hex(token);
     const expires = new Date(Date.now() + 2 * 3600000).toISOString();
     const { error } = await sb.from('admin_tokens').insert({
-      token, user_id: me.id, expires_at: expires
+      token: hash, user_id: me.id, expires_at: expires
     });
     if (error) { toast('Не удалось создать токен: ' + error.message); return; }
+    rememberCmd(hash, token, code);
     showCmd(token, code);
     await loadTokens();
   }
@@ -371,10 +405,12 @@
 
   function subscribe() {
     if (channel) return;
+    // Лобби не подписываем на Realtime: в строке есть скрытый ключ хоста,
+    // а события отдают всю строку. Список и так обновляется опросом.
     channel = sb.channel('admin-live')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'lobbies' }, () => loadLobbies())
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'login_events' }, () => loadLogins())
       .subscribe();
+    setInterval(() => { if (me) loadLobbies(); }, 10000);
   }
 
   document.addEventListener('click', (e) => {
@@ -397,7 +433,7 @@
       return;
     }
     const cm = e.target.closest('[data-cmd]');
-    if (cm) { showCmd(cm.dataset.cmd, ''); return; }
+    if (cm) { showCmd(cm.dataset.cmd, cm.dataset.code || ''); return; }
     if (e.target.id === 'modal-close' || e.target.id === 'modal') {
       document.getElementById('modal').hidden = true;
     }
