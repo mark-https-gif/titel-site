@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Политика приватности — Escape From Eric</title>
+<meta name="description" content="Политика приватности Escape From Eric, редакция 01.12.2026.">
+<meta name="theme-color" content="#06060a">
+<style>
+  :root { --bg:#06060a; --panel:#0d0d13; --line:#1c1c26; --line-2:#2a2a36; --text:#e7e7ee; --muted:#8b8b98; --dim:#5c5c68; --blood:#b3151b; --blood-2:#e03535; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; background:var(--bg); color:var(--text); }
+  body { font-family:"Segoe UI", Roboto, Arial, sans-serif; line-height:1.65; -webkit-font-smoothing:antialiased; }
+  body::after { content:""; position:fixed; inset:0; z-index:2; pointer-events:none; opacity:.5;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/><feColorMatrix type='saturate' values='0'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='.28'/></svg>"); }
+  a { color:inherit; text-decoration:none; }
+  header { position:sticky; top:0; z-index:40; background:rgba(6,6,10,.82); backdrop-filter:blur(14px); border-bottom:1px solid var(--line); }
+  header .bar { max-width:1120px; margin:0 auto; padding:14px 22px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.34em; font-size:13px; color:#fff; }
+  .brand i { width:7px; height:7px; background:var(--blood-2); border-radius:50%; box-shadow:0 0 12px var(--blood-2); animation:pulse 2.6s infinite; }
+  @keyframes pulse { 0%,100%{opacity:.35} 50%{opacity:1} }
+  nav a { color:var(--muted); font-size:13.5px; padding:8px 12px; border-radius:8px; transition:.16s; }
+  nav a:hover { color:var(--text); background:rgba(255,255,255,.04); }
+  .wrap { max-width:900px; margin:0 auto; padding:0 22px; position:relative; z-index:3; }
+  h1 { font-size:clamp(26px,5vw,42px); letter-spacing:.1em; margin:56px 0 8px; color:#fff; text-shadow:0 0 42px rgba(179,21,27,.3); }
+  .sub { color:var(--dim); font-size:12px; letter-spacing:.3em; text-transform:uppercase; margin-bottom:34px; }
+  pre { white-space:pre-wrap; word-break:break-word; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:28px; font-family:Consolas,"Courier New",monospace; font-size:13px; line-height:1.6; color:var(--muted); overflow-x:auto; }
+  .back { display:inline-block; margin:30px 0 60px; color:var(--muted); border-bottom:1px dashed #33333f; font-size:14px; }
+  .back:hover { color:var(--text); }
+  footer { border-top:1px solid var(--line); padding:26px 0; color:var(--dim); font-size:13px; }
+
+  .doc h2 { font-size:22px; letter-spacing:.06em; margin:38px 0 10px; color:#fff; }
+  .doc h3 { font-size:17px; letter-spacing:.05em; margin:26px 0 8px; color:#e7e7ee; }
+  .doc p { color:#b9b9c6; font-size:14.5px; margin:0 0 14px; }
+  .doc strong { color:#e7e7ee; }
+  .doc ul { margin:0 0 16px; padding-left:22px; color:#b9b9c6; font-size:14.5px; }
+  .doc li { margin-bottom:7px; }
+  .doc code { background:#15151d; border:1px solid var(--line); border-radius:4px;
+    padding:1px 5px; font-family:Consolas,"Courier New",monospace; font-size:13px; color:#d9d9e3; }
+  .doc table { width:100%; border-collapse:collapse; margin:0 0 20px; font-size:13.5px; }
+  .doc th, .doc td { border:1px solid var(--line); padding:9px 12px; text-align:left; vertical-align:top; }
+  .doc th { background:#11111a; color:#e7e7ee; font-weight:600; }
+  .doc td { color:#a8a8b6; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a class="brand" href="index.html"><i></i>TITEL</a>
+    <nav>
+      <a href="index.html">Главная</a>
+      <a href="index.html#game">Об игре</a>
+      <a href="index.html#faq">FAQ</a>
+      <a href="license.html">Лицензия</a>
+    </nav>
+  </div>
+</header>
+<div class="wrap">
+  <h1>Приватность</h1>
+  <div class="sub">Редакция 01.12.2026</div>
+  <div class="doc">
+<h1>Политика приватности Escape From Eric</h1>
+<p>Редакция: 1 декабря 2026. Действует для игры, лаунчера, сайта и master-сервиса.</p>
+<p>Мы собираем минимум данных — только то, без чего не работают аккаунт, баны и сетевые лобби. Рекламный SDK (LevelPlay) включён только в Android-сборке, запускается лишь после согласия и описан ниже отдельно. Аналитики поведения и скрытой телеметрии в проекте нет.</p>
+<h2>Вход через сайт, Google, GitHub и почту</h2>
+<p>С 1 декабря 2026 аккаунт может создаваться и подтверждаться через сервис аутентификации <strong>Supabase</strong> (обработчик персональных данных):</p>
+<ul>
+<li><strong>Сайт</strong> (<code>mark-https-gif.github.io/titel-site</code>) и <strong>игра</strong>: вход через</li>
+</ul>
+<p>Google, GitHub или почту. Провайдеры доступны на любом устройстве.</p>
+<table><thead><tr><th>Что передаётся</th><th>Куда</th><th>Зачем</th></tr></thead><tbody>
+<tr><td>Адрес почты, ID и имя профиля</td><td>Supabase → Google / GitHub</td><td>вход и привязка аккаунта</td></tr>
+<tr><td>Почта + пароль</td><td>Supabase (хеш)</td><td>вход по паролю</td></tr>
+<tr><td>Токен сессии</td><td>cookie и локальное хранилище сайта/Игры</td><td>запоминание входа</td></tr>
+</tbody></table>
+<p>Пароль от Google или GitHub Правообладателю <strong>не передаётся</strong> и не хранится. Supabase хранит идентификатор аккаунта, почту, имя профиля и хеши паролей почтового входа; срок — пока аккаунт существует.</p>
+<p><strong>Google LLC</strong> (провайдер входа) и <strong>GitHub / Microsoft</strong> (провайдер входа) обрабатывают данные самостоятельно по своим политикам конфиденциальности; Правообладатель не получает от них ничего, кроме почты, ID и имени профиля, необходимых для входа.</p>
+<h3>Cookie</h3>
+<p>Сайт и игра используют только необходимые cookie и локальное хранилище:</p>
+<ul>
+<li><code>efe_consent</code> — ваш выбор по cookie (1 год);</li>
+<li>сессия Supabase — чтобы не вводить почту/пароль каждый раз.</li>
+</ul>
+<p>Рекламных и аналитических cookie нет. Согласие даётся баннером на сайте («Принять» / «Только необходимые») и может быть открыто заново через «Настройки cookie» в подвале; без согласия вход по почте и через провайдеров не работает, офлайн-игра остаётся.</p>
+<h2>Что хранится</h2>
+<table><thead><tr><th>Данные</th><th>Зачем</th><th>Где</th></tr></thead><tbody>
+<tr><td>Логин, ник</td><td>вход, отображение в лобби</td><td>master</td></tr>
+<tr><td>Хеш пароля (PBKDF2-SHA256, 210 000 итераций)</td><td>проверка входа</td><td>master</td></tr>
+<tr><td>Псевдоним устройства: `SHA-256("EFE\</td><td>hwid\</td><td>v1\</td><td>" + HWID)`</td><td>баны за читы</td><td>master, файлы банов хоста</td></tr>
+<tr><td>Монеты, роль, даты регистрации и последнего входа</td><td>аккаунт, магазин, админка</td><td>master</td></tr>
+<tr><td>IP-адрес</td><td>соединение и защита от спама (rate limit)</td><td>в памяти, в аккаунте не сохраняется</td></tr>
+<tr><td>Адрес лобби (IP:порт)</td><td>чтобы игроки могли подключиться</td><td>master, пока лобби активно</td></tr>
+</tbody></table>
+<p>Пароль <strong>не хранится и не передаётся</strong> в открытом виде: клиент отправляет <code>verifier</code> — PBKDF2 от пароля, master хранит PBKDF2 уже от него.</p>
+<p>Сырой <code>SystemInfo.deviceUniqueIdentifier</code> не покидает устройство. В сеть и на master уходит только необратимый псевдоним. Восстановить по нему устройство нельзя, но повторный бан того же устройства работает.</p>
+<h2>Срок хранения</h2>
+<ul>
+<li>Аккаунт и сессии — пока аккаунт существует (сессия живёт 30 дней).</li>
+<li>Лобби — пока хост присылает heartbeat, затем удаляется по TTL.</li>
+<li>Баны по псевдониму — до истечения срока бана или ручного снятия.</li>
+<li>Отчёты об ошибках (GitHub issues) — пока issue не закрыта и не удалена.</li>
+</ul>
+<h2>Права по GDPR</h2>
+<p>В игре: <strong>Настройки → Профиль → Приватность</strong>.</p>
+<ul>
+<li><strong>Согласие.</strong> Без явного согласия онлайн-вход не отправляет на master</li>
+</ul>
+<p>ни логин, ни пароль, ни псевдоним устройства. Оффлайн-игра работает полностью. Согласие можно отозвать там же.</p>
+<ul>
+<li><strong>Доступ и перенос.</strong> «Скачать мои данные» — master возвращает JSON</li>
+</ul>
+<p>(логин, ник, даты, монеты, псевдоним, роль), он копируется в буфер.</p>
+<ul>
+<li><strong>Исправление.</strong> Ник и описание профиля меняются в «Настройки → Профиль».</li>
+</ul>
+<p>Если в данных ошибка (неверная дата, роль, псевдоним) — напишите по контакту из раздела «Контакты»: исправим или объясним, почему запись верна.</p>
+<ul>
+<li><strong>Удаление.</strong> «Удалить аккаунт» стирает запись, все сессии и лобби</li>
+</ul>
+<p>игрока. Действие необратимо.</p>
+<ul>
+<li><strong>Возражение/ограничение.</strong> Отзыв согласия отключает онлайн-функции;</li>
+</ul>
+<p>оффлайн остаётся.</p>
+<ul>
+<li><strong>Срок ответа.</strong> На любой запрос по данным отвечаем в течение одного</li>
+</ul>
+<p>месяца с момента получения. Если запрос сложный, срок может быть продлён ещё на два месяца — об этом сообщим отдельно.</p>
+<ul>
+<li><strong>Жалоба.</strong> Вы вправе подать жалобу в надзорный орган по защите</li>
+</ul>
+<p>персональных данных: в России — Роскомнадзор, в ЕС — орган страны проживания, работы или места предполагаемого нарушения. Предварительное обращение к нам для этого не требуется.</p>
+<p>Права по GDPR касаются данных, а не доступа к сетевому режиму: удаление аккаунта или жалоба в надзорный орган не снимают и не приостанавливают бан. Баны — мера безопасности, там нет ни логина, ни ника, только псевдоним и причина.</p>
+<h2>Правовое основание</h2>
+<ul>
+<li><strong>Договор</strong> (ст. 6(1)(b) GDPR) — аккаунт, вход, сетевые лобби: без этих</li>
+</ul>
+<p>данных услуга не работает.</p>
+<ul>
+<li><strong>Законный интерес</strong> (ст. 6(1)(f)) — античит, баны по HWID, защита сервера</li>
+</ul>
+<p>от атак и спама. Интерес — честная игра и безопасность сервиса; данных для этого берётся минимум, а оффлайн-игра доступна без них.</p>
+<ul>
+<li><strong>Согласие</strong> (ст. 6(1)(a)) — необязательные онлайн-функции и реклама на</li>
+</ul>
+<p>Android. Отзывается в любой момент.</p>
+<ul>
+<li><strong>Правовое обязательство</strong> (ст. 6(1)(c)) — хранение и выдача данных по</li>
+</ul>
+<p>законному требованию уполномоченных органов.</p>
+<p>Баны: основание — договор (принятие EULA и CERBERUS) и законный интерес (защита от читов). Бан — техническая мера доступа к сетевому режиму, а не уголовное наказание.</p>
+<h2>Изменения политики</h2>
+<p>Новая редакция публикуется как проект не менее чем за 30 дней до вступления в силу; об изменениях сообщается в лаунчере и на странице проекта, с перечнем того, что изменилось. Изменения, расширяющие обработку данных, применяются только после явного согласия. Продолжение использования после даты вступления означает согласие с остальными изменениями. Журнал редакций — в <code>LICENSE</code>, раздел 14.</p>
+<h2>Передача третьим лицам</h2>
+<p>Данные не продаются и не передаются рекламным сетям. Внешние системы:</p>
+<ul>
+<li><strong>Supabase</strong> — сервис аутентификации: аккаунт, вход через Google,</li>
+</ul>
+<p>GitHub и почту, хранение хешей паролей и токенов сессий (см. раздел «Вход через сайт»).</p>
+<ul>
+<li><strong>Google LLC</strong> — при входе через Google: получает от нас только почту,</li>
+</ul>
+<p>ID и имя профиля; свои данные обрабатывает по собственной политике.</p>
+<ul>
+<li><strong>GitHub (Microsoft)</strong> — при входе через GitHub и при отправке отчёта</li>
+</ul>
+<p>об ошибке кнопкой «Идея или баг» в лаунчере (текст и версия лаунчера; контакт — если игрок его указал).</p>
+<ul>
+<li><strong>Unity Relay</strong> — только при игре по коду: передаёт игровой трафик между</li>
+</ul>
+<p>игроками. Unity видит метаданные соединения (идентификатор лобби, время, объём), но не получает логин, пароль и содержимое профиля.</p>
+<h2>Реклама (только Android)</h2>
+<p>В Android-сборке есть необязательная реклама через LevelPlay (IronSource) с медиацией сетей. Она нужна, чтобы игра оставалась бесплатной:</p>
+<ul>
+<li><strong>«+» у монет</strong> — за просмотренный rewarded-ролик начисляется 30 монет.</li>
+<li><strong>Режим «Призрак»</strong> — раз в три минуты показывается межстраничный ролик.</li>
+</ul>
+<p>Игра при этом не останавливается.</p>
+<p>Что делает SDK: запрашивает у рекламных сетей объявления и передаёт им идентификатор рекламы устройства (GAID), IP-адрес, модель и версию Android, язык, факт показа и клика. Это нужно для подбора объявлений, ограничения частоты и защиты от накрутки. Мы не получаем и не храним эти данные у себя; монеты за ролик начисляются только после сигнала сети о полном просмотре.</p>
+<p><strong>Без согласия</strong> (Настройки → Профиль → Приватность) SDK не запускается вообще: игра работает без рекламы, а «+» просит сначала принять политику. Согласие можно отозвать в любой момент — следующие запуски уже без рекламы. На ПК-сборке рекламы нет.</p>
+<h2>Античит (ERIC'S EYE)</h2>
+<p>«Око Эрика» работает только с файлами самой Игры:</p>
+<ul>
+<li>проверяет хеши файлов сборки и посторонние библиотеки рядом с Игрой;</li>
+<li><strong>не</strong> открывает другие папки, системные каталоги Windows, документы</li>
+</ul>
+<p>Пользователя и файлы сторонних программ;</p>
+<ul>
+<li><strong>не</strong> читает память других процессов, не перечисляет запущенные</li>
+</ul>
+<p>программы и не собирает их имена;</p>
+<ul>
+<li><strong>не</strong> управляется игроком, модами или консолью: включается и выключается</li>
+</ul>
+<p>только собственным кодом Игры;</p>
+<ul>
+<li>в сетевой игре включается на хосте автоматически; при нарушении</li>
+</ul>
+<p>устройство блокируется по HWID (псевдоним, см. <code>CERBERUS.md</code>).</p>
+<p>В игровом тексте защита называется «уровень ядра, ранг 4» — это обозначение приоритета, а не реальные права в системе.</p>
+<h2>Утечка данных</h2>
+<p>При утечке персональных данных уведомляем надзорный орган в течение 72 часов после обнаружения (ст. 33 GDPR), а затронутых игроков — без необоснованной задержки (ст. 34 GDPR), если есть риск для их прав.</p>
+<h2>Безопасность</h2>
+<p>Подробности — в <code>SECURITY.md</code>: PBKDF2, verifier вместо пароля, SafeInt, серверная проверка урона и поимки. Трафик master сейчас идёт по HTTP: для защиты от прослушивания нужен HTTPS или VPN — это следующий шаг.</p>
+<h2>Контакты</h2>
+<p>Вопросы по данным, запросы на доступ, исправление и удаление: через кнопку «Идея или баг» в лаунчере или issue в GitHub-репозитории проекта. Ответ — в течение одного месяца.</p>
+  </div>
+  <a class="back" href="index.html">← На главную</a>
+</div>
+<footer>
+  <div class="wrap">© 2026 TITEL. Escape From Eric. Все права защищены.</div>
+</footer>
+</body>
+</html>
