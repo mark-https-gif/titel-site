@@ -149,7 +149,7 @@
       <div class="sep"></div>
       <input class="input" id="email" type="email" placeholder="Почта" autocomplete="email" inputmode="email">
       <input class="input" id="pass" type="password" placeholder="Пароль" autocomplete="current-password">
-      <div class="captcha" id="turnstile"></div>
+      <div class="captcha" id="captcha-box"></div>
       <button class="btn primary" id="btn-login" type="button">Войти</button>
       <button class="btn ghost" id="btn-signup" type="button">Создать аккаунт</button>
     </div>
@@ -245,7 +245,10 @@
   };
 
   function renderTurnstile() {
-    const box = $('turnstile');
+    // ВАЖНО: id контейнера не должен называться "turnstile". Элемент с id
+    // становится глобальной переменной window.turnstile и перекрывает API
+    // Cloudflare — render/reset/getResponse пропадают, капча залипает.
+    const box = $('captcha-box');
     if (!box) return;
 
     turnstileWanted = true;
