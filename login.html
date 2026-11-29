@@ -8,7 +8,19 @@
 <meta name="theme-color" content="#06060a">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script>
+  // Turnstile грузится асинхронно и сначала кладёт в window.turnstile пустой
+  // объект, а методы render/reset появляются позже. Проверка «if
+  // (window.turnstile)» такой объект пропускает, и вызов render падает с
+  // TypeError: капча не рисуется, а после первой ошибки её уже не сбросить —
+  // игрок навсегда видит «Сбой проверки». Поэтому ждём явный onload.
+  window.efeTurnstileReady = false;
+  window.onTurnstileLoad = function () {
+    window.efeTurnstileReady = true;
+    if (typeof window.efeOnTurnstileReady === 'function') window.efeOnTurnstileReady();
+  };
+</script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>
 <style>
   :root {
     --bg: #06060a;
@@ -109,6 +121,12 @@
   .steps li { margin: 4px 0; }
   .who { font-size: 13px; color: var(--green); margin: 0 0 16px; word-break: break-all; }
   .captcha { margin: 10px 0; min-height: 65px; }
+  .captcha-retry {
+    margin-top: 6px; padding: 7px 12px; border: 1px solid var(--line-2);
+    border-radius: 8px; background: var(--panel-2); color: var(--text);
+    font: inherit; font-size: 13px; cursor: pointer;
+  }
+  .captcha-retry:hover { border-color: var(--blood); }
   .foot { margin-top: 18px; font-size: 12px; color: var(--dim); text-align: center; }
   .foot a { color: var(--muted); }
   .sep { height: 1px; background: var(--line); margin: 18px 0; }
@@ -210,25 +228,97 @@
   }
 
   // --- Почта ---
+
+  // Ссылка на API Turnstile, снятая в момент рендера. Глобальный
+  // window.turnstile Cloudflare может подменить пустым объектом при
+  // повторной загрузке api.js — тогда reset()/getResponse() пропадают,
+  // и капча «залипает» навсегда. Поэтому держим свою ссылку.
+  let turnstileApi = null;
+  let turnstileWanted = false;
+
+  function turnstileReady() {
+    return !!(window.turnstile && typeof window.turnstile.render === 'function');
+  }
+
+  window.efeOnTurnstileReady = function () {
+    if (turnstileWanted) renderTurnstile();
+  };
+
   function renderTurnstile() {
     const box = $('turnstile');
-    if (!box || turnstileWidget !== null) return;
-    if (!window.turnstile) {
-      box.textContent = 'Капча не загрузилась — отключи блокировщик.';
+    if (!box) return;
+
+    turnstileWanted = true;
+    captchaToken = '';
+    turnstileWidget = null;
+    box.innerHTML = '';
+
+    const api = turnstileReady() ? window.turnstile : null;
+    if (!api) {
+      // API ещё не пришёл. Ждём onload, а через 12 секунд честно
+      // говорим причину — иначе игрок видит пустое место и думает,
+      // что сломан сайт.
+      box.innerHTML = '<div class="hint">Капча загружается…</div>';
+      clearTimeout(renderTurnstile.timer);
+      renderTurnstile.timer = setTimeout(function () {
+        if (turnstileReady() || !box.isConnected) return;
+        box.innerHTML = '<div class="hint">Капча не загрузилась. '
+          + 'Проверь сеть, отключи блокировщик и нажми «Обновить».</div>'
+          + '<button type="button" class="captcha-retry" id="captcha-retry">Обновить</button>';
+        const b = $('captcha-retry');
+        if (b) b.onclick = function () { location.reload(); };
+      }, 12000);
       return;
     }
-    turnstileWidget = turnstile.render(box, {
-      sitekey: TURNSTILE_SITE_KEY,
-      theme: 'dark',
-      callback: (t) => { captchaToken = t; }
-    });
+
+    clearTimeout(renderTurnstile.timer);
+    turnstileApi = api;
+
+    try {
+      turnstileWidget = api.render(box, {
+        sitekey: TURNSTILE_SITE_KEY,
+        theme: 'dark',
+        language: 'ru',
+        callback: function (t) { captchaToken = t; },
+        'expired-callback': function () { captchaToken = ''; },
+        'error-callback': function (code) {
+          // 600010/300xxx — Cloudflare отказал в проверке (сеть, VPN,
+          // автоматизированный браузер). Без кнопки повтора игрок
+          // остаётся с мёртвой капчей и не может войти вообще.
+          captchaToken = '';
+          box.innerHTML = '<div class="hint">Проверка не прошла'
+            + (code ? ' (' + code + ')' : '') + '. Нажми «Повторить».</div>'
+            + '<button type="button" class="captcha-retry" id="captcha-retry">Повторить</button>';
+          const b = $('captcha-retry');
+          if (b) b.onclick = function () { renderTurnstile(); };
+        }
+      });
+    } catch (e) {
+      box.innerHTML = '<div class="hint">Капча недоступна. Обнови страницу.</div>';
+    }
   }
 
   function resetTurnstile() {
     captchaToken = '';
-    if (window.turnstile && turnstileWidget !== null) {
-      try { turnstile.reset(turnstileWidget); } catch (e) {}
+    const api = turnstileApi || window.turnstile;
+    if (!api || typeof api.reset !== 'function' || turnstileWidget === null) {
+      renderTurnstile();
+      return;
     }
+    try { api.reset(turnstileWidget); } catch (e) { renderTurnstile(); }
+  }
+
+  // Supabase отдаёт английский текст («captcha protection: request
+  // disallowed»). Игроку он ничего не говорит — переводим частые случаи,
+  // остальное показываем как есть.
+  function authErrorText(err) {
+    const m = (err && err.message ? err.message : String(err || '')).toLowerCase();
+    if (m.indexOf('captcha') >= 0) return 'Капча не принята. Нажми «Повторить» и попробуй снова.';
+    if (m.indexOf('invalid login credentials') >= 0) return 'Неверная почта или пароль.';
+    if (m.indexOf('email not confirmed') >= 0) return 'Адрес не подтверждён — открой письмо и перейди по ссылке.';
+    if (m.indexOf('user already registered') >= 0) return 'Такая почта уже зарегистрирована — войди.';
+    if (m.indexOf('rate limit') >= 0 || m.indexOf('too many') >= 0) return 'Слишком много попыток. Подожди минуту.';
+    return err && err.message ? err.message : 'Ошибка входа.';
   }
 
   async function emailAuth(mode) {
@@ -244,7 +334,7 @@
         : await sb.auth.signInWithPassword({ email, password: pass, options: { captchaToken } });
 
       if (r.error) {
-        setMsg('auth-msg', r.error.message);
+        setMsg('auth-msg', authErrorText(r.error));
         resetTurnstile();
         return;
       }

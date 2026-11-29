@@ -10,7 +10,18 @@
 <meta property="og:description" content="Хоррор про побег из дома Эрика. Пять дней. Один выход.">
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script>
+  // Turnstile грузится асинхронно: сначала window.turnstile = {}, а методы
+  // render/reset появляются только по onload. Проверка «if (window.turnstile)»
+  // пустой объект пропускает, render падает, и капча залипает на «Сбой
+  // проверки» без возможности повторить. Ждём явный onload.
+  window.efeTurnstileReady = false;
+  window.onTurnstileLoad = function () {
+    window.efeTurnstileReady = true;
+    if (typeof window.efeOnTurnstileReady === 'function') window.efeOnTurnstileReady();
+  };
+</script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>
 <style>
   :root {
     --bg: #06060a;
@@ -274,6 +285,12 @@
   .auth-geo:empty { display: none; }
   .auth-geo.warn { color: #ffb04a; }
   .auth-captcha { display: flex; justify-content: center; min-height: 65px; }
+  .auth-captcha-retry {
+    margin-top: 6px; padding: 7px 12px; border: 1px solid #2a2a36;
+    border-radius: 8px; background: #11111a; color: #e7e7ee;
+    font: inherit; font-size: 12px; cursor: pointer;
+  }
+  .auth-captcha-retry:hover { border-color: #b3151b; }
   /* Аккаунт: кто вошёл и код для игры */
   .auth-who {
     font-size: 12px; color: #8b8b98; padding: 2px 4px 4px;
@@ -793,10 +810,12 @@
     if (!emailPanel) return;
     // Виджет Turnstile живёт внутри панели: убираем его вместе с ней,
     // иначе остаётся «висячий» id и капча не отрисуется в следующий раз.
-    if (window.turnstile && turnstileWidget !== null) {
-      try { turnstile.remove(turnstileWidget); } catch (e) {}
+    const tsApi = turnstileApi || window.turnstile;
+    if (tsApi && typeof tsApi.remove === 'function' && turnstileWidget !== null) {
+      try { tsApi.remove(turnstileWidget); } catch (e) {}
     }
     turnstileWidget = null;
+    turnstileWanted = false;
     emailPanel.remove();
     emailPanel = null;
   }
@@ -855,35 +874,99 @@
   }
 
   // Капча Turnstile: без её токена Supabase отклоняет почтовый вход.
+  //
+  // Ссылка на API снимается в момент рендера: глобальный window.turnstile
+  // Cloudflare может подменить пустым объектом при повторной загрузке
+  // api.js, и тогда reset()/getResponse() пропадают — капча залипает.
+  let turnstileApi = null;
+  let turnstileWanted = false;
+
+  function turnstileReady() {
+    return !!(window.turnstile && typeof window.turnstile.render === 'function');
+  }
+
+  window.efeOnTurnstileReady = function () {
+    if (turnstileWanted) renderTurnstile();
+  };
+
   function renderTurnstile() {
     const box = document.getElementById('auth-turnstile');
     if (!box) return;
+
+    turnstileWanted = true;
     turnstileWidget = null;
     box.innerHTML = '';
-    if (!window.turnstile) {
-      box.innerHTML = '<div class="auth-msg">Капча не загрузилась — отключи блокировщик.</div>';
+
+    const api = turnstileReady() ? window.turnstile : null;
+    if (!api) {
+      // API ещё не пришёл. Ждём onload, а через 12 секунд честно
+      // объясняем причину — иначе игрок видит пустое место.
+      box.style.display = 'block';
+      box.innerHTML = '<div class="auth-msg">Капча загружается…</div>';
+      clearTimeout(renderTurnstile.timer);
+      renderTurnstile.timer = setTimeout(function () {
+        if (turnstileReady() || !box.isConnected) return;
+        box.innerHTML = '<div class="auth-msg">Капча не загрузилась. '
+          + 'Проверь сеть, отключи блокировщик и нажми «Обновить».</div>'
+          + '<button type="button" class="auth-captcha-retry" id="auth-captcha-retry">Обновить</button>';
+        const b = document.getElementById('auth-captcha-retry');
+        if (b) b.onclick = function () { location.reload(); };
+      }, 12000);
       return;
     }
+
+    clearTimeout(renderTurnstile.timer);
+    turnstileApi = api;
+    box.style.display = 'flex';
+
     try {
-      turnstileWidget = turnstile.render(box, {
+      turnstileWidget = api.render(box, {
         sitekey: TURNSTILE_SITE_KEY,
         theme: 'dark',
         language: 'ru',
-        size: 'flexible'
+        size: 'flexible',
+        'error-callback': function (code) {
+          // 600010/300xxx — Cloudflare отказал в проверке (сеть, VPN,
+          // автоматизированный браузер). Без кнопки повтора игрок
+          // остаётся с мёртвой капчей и не может войти вообще.
+          box.style.display = 'block';
+          box.innerHTML = '<div class="auth-msg">Проверка не прошла'
+            + (code ? ' (' + code + ')' : '') + '. Нажми «Повторить».</div>'
+            + '<button type="button" class="auth-captcha-retry" id="auth-captcha-retry">Повторить</button>';
+          const b = document.getElementById('auth-captcha-retry');
+          if (b) b.onclick = function () { renderTurnstile(); };
+        }
       });
     } catch (e) {
-      box.innerHTML = '<div class="auth-msg">Капча недоступна.</div>';
+      box.innerHTML = '<div class="auth-msg">Капча недоступна. Обнови страницу.</div>';
     }
   }
 
   function turnstileToken() {
-    if (!window.turnstile || turnstileWidget === null) return null;
-    try { return turnstile.getResponse(turnstileWidget) || null; } catch (e) { return null; }
+    const api = turnstileApi || window.turnstile;
+    if (!api || typeof api.getResponse !== 'function' || turnstileWidget === null) return null;
+    try { return api.getResponse(turnstileWidget) || null; } catch (e) { return null; }
   }
 
   function resetTurnstile() {
-    if (!window.turnstile || turnstileWidget === null) return;
-    try { turnstile.reset(turnstileWidget); } catch (e) {}
+    const api = turnstileApi || window.turnstile;
+    if (!api || typeof api.reset !== 'function' || turnstileWidget === null) {
+      renderTurnstile();
+      return;
+    }
+    try { api.reset(turnstileWidget); } catch (e) { renderTurnstile(); }
+  }
+
+  // Supabase отдаёт английский текст («captcha protection: request
+  // disallowed»). Игроку он ничего не говорит — переводим частые случаи.
+  function authErrorText(err) {
+    const m = (err && err.message ? err.message : String(err || '')).toLowerCase();
+    if (m.indexOf('captcha') >= 0) return 'Капча не принята. Нажми «Повторить» и попробуй снова.';
+    if (m.indexOf('invalid login credentials') >= 0) return 'Неверная почта или пароль.';
+    if (m.indexOf('email not confirmed') >= 0) return 'Адрес не подтверждён — открой письмо и перейди по ссылке.';
+    if (m.indexOf('user already registered') >= 0) return 'Такая почта уже зарегистрирована — войди.';
+    if (m.indexOf('rate limit') >= 0 || m.indexOf('too many') >= 0) return 'Слишком много попыток. Подожди минуту.';
+    return err && err.message ? err.message : 'Ошибка входа.';
   }
 
   async function emailAuth(mode) {
@@ -903,7 +986,7 @@
             options: { captchaToken, emailRedirectTo: redirectTo }
           })
         : await sb.auth.signInWithPassword({ email: email, password: pass, options: { captchaToken } });
-      if (r.error) { msg.textContent = r.error.message; resetTurnstile(); return; }
+      if (r.error) { msg.textContent = authErrorText(r.error); resetTurnstile(); return; }
       if (mode === 'signup' && !r.data.session) {
         msg.textContent = 'Письмо отправлено — подтверди адрес, потом войди.';
         resetTurnstile();
