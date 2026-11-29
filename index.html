@@ -155,6 +155,28 @@
   .card:hover { border-color: #33333f; transform: translateY(-2px); }
   .card h3 { margin: 0 0 8px; font-size: 16px; color: #fff; letter-spacing: .01em; }
   .card p { margin: 0; color: var(--muted); font-size: 14px; }
+
+  /* Скачивание: файлы лежат на MEGA, сайт только ведёт по ссылке. */
+  .dl { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
+  .dl-card {
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    border: 1px solid var(--line); border-radius: 6px; padding: 24px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .dl-card.main { border-color: #4a1a1c; }
+  .dl-card h3 { margin: 0; font-size: 16px; color: #fff; }
+  .dl-card .dl-tag {
+    display: inline-block; align-self: flex-start; font-size: 10.5px; letter-spacing: .12em;
+    text-transform: uppercase; color: #ff8a8a; border: 1px solid #4a1a1c;
+    border-radius: 3px; padding: 3px 8px;
+  }
+  .dl-card p { margin: 0; color: var(--muted); font-size: 14px; flex: 1; }
+  .dl-card .dl-size { font-size: 12px; color: #6d6d7c; letter-spacing: .04em; }
+  .dl-card .btn { width: 100%; text-align: center; }
+  .dl-note {
+    margin-top: 14px; font-size: 12.5px; color: #6d6d7c; line-height: 1.6;
+  }
+  @media (max-width: 760px) { .dl { grid-template-columns: 1fr; } }
   .card .ico { font-size: 20px; margin-bottom: 14px; filter: grayscale(1) brightness(1.6); opacity: .8; }
   .tag {
     display: inline-block; font-size: 10px; letter-spacing: .18em; color: #ff8f8f;
@@ -325,6 +347,7 @@
     <nav>
       <a href="#game">Игра</a>
       <a href="#shots">Кадры</a>
+      <a href="#download">Скачать</a>
       <a href="#req">Требования</a>
       <a href="#sdk">EFE SDK</a>
       <a href="#faq">Вопросы</a>
@@ -345,8 +368,8 @@
       и не любит, когда гости уходят. Пять дней. Один выход.
     </p>
     <div class="buttons">
-      <a class="btn primary" href="https://t.me/titel_official">Получить игру</a>
-      <a class="btn" href="#req">Требования</a>
+      <a class="btn primary" href="#" data-dl="launcher">Скачать лаунчер</a>
+      <a class="btn" href="#download">Все сборки</a>
       <a class="btn" href="https://boosty.to/escapefromeric">Поддержать</a>
     </div>
     <div class="meta">
@@ -356,6 +379,43 @@
       <span>IL2CPP</span>
     </div>
   </div>
+
+  <section id="download">
+    <div class="wrap">
+      <h2>Скачать</h2>
+      <div class="h3">Лаунчер — точка входа. Он сам проверит файлы, скачает обновление и запустит игру.</div>
+      <div class="dl">
+        <div class="dl-card main">
+          <span class="dl-tag">Android</span>
+          <h3>EFE Launcher</h3>
+          <p>
+            Ставится один раз. Дальше он сам проверяет обновления игры, качает
+            APK и запускает её. Нужен Android 8.0 и разрешение на установку
+            из неизвестных источников — лаунчер откроет нужный экран сам.
+          </p>
+          <div class="dl-size">2.4 · APK · 57 КБ</div>
+          <a class="btn primary" href="#" data-dl="launcher">Скачать с MEGA</a>
+        </div>
+        <div class="dl-card">
+          <span class="dl-tag">Windows</span>
+          <h3>Escape From Eric · PC</h3>
+          <p>
+            Сборка для компьютера: одиночная игра и мультиплеер, лаунчер не нужен.
+            Архив выдаём в Telegram — там же контрольная сумма и зеркала, если
+            MEGA не открывается.
+          </p>
+          <div class="dl-size">2.1.2 · ZIP · IL2CPP</div>
+          <a class="btn" href="https://t.me/titel_official" target="_blank" rel="noopener">Получить в Telegram</a>
+        </div>
+      </div>
+      <div class="dl-note">
+        Лаунчер лежит на MEGA — прямых зеркал у нас нет. Если ссылка не открывается,
+        включи VPN: MEGA иногда недоступна из отдельных сетей. Контрольная сумма
+        SHA-256: <code>0A4D3BE7…73CA06</code> — сверь после скачивания.
+        <br>Канал с анонсами и скриншотами — <a href="https://t.me/titel_official" class="cookie-link">Telegram TITEL</a>.
+      </div>
+    </div>
+  </section>
 
   <section id="game">
     <div class="wrap">
@@ -1099,6 +1159,33 @@
       'Без них вход через Google, GitHub и почту работать не будет. ' +
       'Рекламных и аналитических cookie на сайте нет.');
   });
+</script>
+
+<script>
+  // ---------------------------------------------------------------
+  // Ссылки на сборки. Одно место, чтобы не искать URL по странице:
+  // все элементы с data-dl подхватывают адрес отсюда.
+  // Файлы лежат на MEGA, прямых зеркал нет.
+  // ---------------------------------------------------------------
+  var EFE_DL = {
+    launcher: 'https://mega.nz/file/eX4kQLSQ#rJiUnMhTYFHf2N5RBOFFJSN9-q-09vLubEj7bTrEJK8'
+  };
+
+  (function () {
+    var nodes = document.querySelectorAll('[data-dl]');
+    for (var i = 0; i < nodes.length; i++) {
+      var url = EFE_DL[nodes[i].getAttribute('data-dl')];
+      if (!url) {
+        nodes[i].setAttribute('aria-disabled', 'true');
+        nodes[i].style.opacity = '.45';
+        nodes[i].style.pointerEvents = 'none';
+        continue;
+      }
+      nodes[i].setAttribute('href', url);
+      nodes[i].setAttribute('target', '_blank');
+      nodes[i].setAttribute('rel', 'noopener');
+    }
+  })();
 </script>
 
 </body>
