@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="session.js"></script>
 <script>
   // Turnstile грузится асинхронно и сначала кладёт в window.turnstile пустой
   // объект, а методы render/reset появляются позже. Проверка «if
@@ -193,6 +194,8 @@
   const SUPABASE_URL = 'https://fgzngrvhahgigwnygerq.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_YYOatwvrCGIMRC8SMG9DYw_x9f5FZWj';
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  // Сессия живёт 7 дней без захода: дольше — слетает, токены стираются.
+  efeSession.init(sb);
 
   // Cloudflare Turnstile: почтовый вход защищён капчей (она включена в Supabase).
   const TURNSTILE_SITE_KEY = '0x4AAAAAAGXOxDmuHpgacwlH';
@@ -481,11 +484,15 @@
 
   // --- Старт ---
   sb.auth.getSession().then(({ data }) => {
-    if (data && data.session) localStorage.removeItem('efe_game_login');
+    if (data && data.session) {
+      localStorage.removeItem('efe_game_login');
+      efeSession.hit(data.session.user.email);
+    }
     render(data ? data.session : null);
   });
 
   sb.auth.onAuthStateChange((event, session) => {
+    if (session) efeSession.hit(session.user.email);
     if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') render(session);
   });
 </script>

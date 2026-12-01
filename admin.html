@@ -162,10 +162,13 @@
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="session.js"></script>
 <script>
   const SUPABASE_URL = 'https://fgzngrvhahgigwnygerq.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_YYOatwvrCGIMRC8SMG9DYw_x9f5FZWj';
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  // Сессия живёт 7 дней без захода: дольше — токены стираются, нужен вход.
+  efeSession.init(sb);
 
   const gate = document.getElementById('gate');
   const panel = document.getElementById('panel');
@@ -226,6 +229,7 @@
       return;
     }
     me = session.user;
+    efeSession.hit(me.email);
     who.textContent = me.email || 'игрок';
 
     const { data: adm, error } = await sb

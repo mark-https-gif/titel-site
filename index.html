@@ -629,10 +629,13 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="session.js"></script>
 <script>
   const SUPABASE_URL = 'https://fgzngrvhahgigwnygerq.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_YYOatwvrCGIMRC8SMG9DYw_x9f5FZWj';
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  // Сессия живёт 7 дней без захода: дольше — токены стираются, нужен вход.
+  efeSession.init(sb);
 
   // Cloudflare Turnstile: почтовый вход защищён капчей (включена в Supabase).
   // Site key публичный, секретный лежит только в дашборде Supabase.
@@ -1116,6 +1119,7 @@
 
   sb.auth.getSession().then(({ data: { session } }) => {
     showUser(session?.user || null);
+    if (session) efeSession.hit(session.user.email);
     if (maybeBackToLogin(session)) return;
     // Из игры кнопка «Войти через сайт» открывает адрес с #login —
     // сразу показываем меню входа, без лишних кликов.
@@ -1124,6 +1128,7 @@
   });
   sb.auth.onAuthStateChange((event, session) => {
     showUser(session?.user || null);
+    if (session) efeSession.hit(session.user.email);
     if (maybeBackToLogin(session)) return;
     // После возврата с Google/GitHub пишем вход в журнал один раз за сессию.
     if (event === 'SIGNED_IN' && session?.user && !loggedThisSession) {
