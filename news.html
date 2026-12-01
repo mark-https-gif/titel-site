@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Новости — Escape From Eric</title>
+<meta name="description" content="Официальное заявление TITEL о статусе Escape From Eric: релиз, демо на itch.io, попытка взлома и кибератака.">
+<meta name="theme-color" content="#06060a">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+  :root { --bg:#06060a; --panel:#0d0d13; --line:#1c1c26; --line-2:#2a2a36; --text:#e7e7ee; --muted:#8b8b98; --dim:#5c5c68; --blood:#b3151b; --blood-2:#e03535; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; background:var(--bg); color:var(--text); }
+  body { font-family:"Segoe UI", Roboto, Arial, sans-serif; line-height:1.65; -webkit-font-smoothing:antialiased; }
+  body::after { content:""; position:fixed; inset:0; z-index:2; pointer-events:none; opacity:.5;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/><feColorMatrix type='saturate' values='0'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='.28'/></svg>"); }
+  a { color:inherit; text-decoration:none; }
+  header { position:sticky; top:0; z-index:40; background:rgba(6,6,10,.82); backdrop-filter:blur(14px); border-bottom:1px solid var(--line); }
+  header .bar { max-width:1120px; margin:0 auto; padding:14px 22px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.34em; font-size:13px; color:#fff; }
+  .brand i { width:7px; height:7px; background:var(--blood-2); border-radius:50%; box-shadow:0 0 12px var(--blood-2); animation:pulse 2.6s infinite; }
+  @keyframes pulse { 0%,100%{opacity:.35} 50%{opacity:1} }
+  nav a { color:var(--muted); font-size:13.5px; padding:8px 12px; border-radius:8px; transition:.16s; }
+  nav a:hover { color:var(--text); background:rgba(255,255,255,.04); }
+  .wrap { max-width:900px; margin:0 auto; padding:0 22px; position:relative; z-index:3; }
+  h1 { font-size:clamp(26px,5vw,42px); letter-spacing:.1em; margin:56px 0 8px; color:#fff; text-shadow:0 0 42px rgba(179,21,27,.3); }
+  .sub { color:var(--dim); font-size:12px; letter-spacing:.3em; text-transform:uppercase; margin-bottom:34px; }
+  article { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:30px 28px; margin-bottom:26px; }
+  article h2 { margin:0 0 6px; font-size:20px; letter-spacing:.02em; color:#fff; }
+  article .date { color:var(--dim); font-size:12px; letter-spacing:.18em; text-transform:uppercase; margin-bottom:18px; }
+  article p { color:var(--muted); font-size:15px; margin:0 0 14px; }
+  article p:last-child { margin-bottom:0; }
+  article strong { color:var(--text); font-weight:600; }
+  .lead { color:var(--text); }
+  .back { display:inline-block; margin:30px 0 60px; color:var(--muted); border-bottom:1px dashed #33333f; font-size:14px; }
+  .back:hover { color:var(--text); }
+  footer { border-top:1px solid var(--line); padding:26px 0; color:var(--dim); font-size:13px; }
+  footer .wrap { display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a class="brand" href="index.html"><i></i>TITEL</a>
+    <nav>
+      <a href="index.html">Главная</a>
+      <a href="index.html#game">Об игре</a>
+      <a href="index.html#download">Скачать</a>
+      <a href="index.html#faq">FAQ</a>
+      <a href="news.html">Новости</a>
+      <a href="privacy.html">Приватность</a>
+    </nav>
+  </div>
+</header>
+<div class="wrap">
+  <h1>НОВОСТИ</h1>
+  <div class="sub">Официально · от команды TITEL</div>
+
+  <article>
+    <h2>Статус Escape From Eric: релиз, демо и кибератака</h2>
+    <div class="date">2 декабря 2026</div>
+    <p class="lead">
+      Мы долго молчали — и это было молчание работы, а не тишина. За это время
+      игра переехала на новую модель Эрика, получила 3D-меню с лесом, скины,
+      ивенты и отдельный лаунчер. Сейчас мы готовим релиз.
+    </p>
+    <p>
+      <strong>Релиз.</strong> Основная сборка выйдет под Windows. Совсем скоро мы
+      назовём дату. Всё, что от нас требуется сейчас — доделать мелочи, которые
+      видит игрок в первые пять минут: меню, свет, посадка экипировки.
+    </p>
+    <p>
+      <strong>Демо.</strong> На itch.io уже открыта страница игры. Демоверсию
+      выложим там же: её можно будет попробовать до релиза, без лаунчера
+      и без регистрации.
+    </p>
+    <p>
+      <strong>Инцидент безопасности.</strong> В последние недели мы столкнулись
+      с попыткой взлома и кибератакой на нашу инфраструктуру. Атака отбита.
+      Доступы восстановлены, ключи и подписи перевыпущены, исходный код и файлы
+      игры <strong>не пострадали</strong>. Никакие данные игроков не были
+      получены злоумышленниками.
+    </p>
+    <p>
+      Если вам приходят письма или сообщения от имени TITEL с просьбой прислать
+      пароль, код или файл — это не мы. Мы никогда не спрашиваем такое.
+    </p>
+    <p>
+      Спасибо, что ждёте. Мы вернёмся с датой релиза — и с демо.
+    </p>
+  </article>
+
+  <a class="back" href="index.html">← На главную</a>
+</div>
+<footer>
+  <div class="wrap">
+    <div>© 2026 TITEL. Escape From Eric.</div>
+    <div><a href="license.html">Лицензия</a> · <a href="privacy.html">Приватность</a></div>
+  </div>
+</footer>
+</body>
+</html>
