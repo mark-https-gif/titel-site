@@ -916,7 +916,15 @@
 <script>
   const SUPABASE_URL = 'https://fgzngrvhahgigwnygerq.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_YYOatwvrCGIMRC8SMG9DYw_x9f5FZWj';
-  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  // Если провайдер режет Supabase, запрос может висеть минуту. Обрываем
+  // его через 12 секунд, чтобы человек получил понятную ошибку, а не вечное «Подожди…».
+  function sbFetch(input, init) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(function () { ctrl.abort(); }, 12000);
+    const opts = Object.assign({}, init || {}, { signal: ctrl.signal });
+    return fetch(input, opts).finally(function () { clearTimeout(timer); });
+  }
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: sbFetch } });
   // Сессия живёт 7 дней без захода: дольше — токены стираются, нужен вход.
   efeSession.init(sb);
 
@@ -1341,6 +1349,9 @@
   function authErrorText(err) {
     const m = (err && err.message ? err.message : String(err || '')).toLowerCase();
     if (m.indexOf('captcha') >= 0) return 'Капча не принята. Нажми «Повторить» и попробуй снова.';
+    if (m.indexOf('abort') >= 0 || m.indexOf('failed to fetch') >= 0 || m.indexOf('network') >= 0 || m.indexOf('timeout') >= 0) {
+      return 'Нет связи с сервером входа. Включи VPN или мобильный интернет — провайдер блокирует Supabase.';
+    }
     if (m.indexOf('invalid login credentials') >= 0) return 'Неверная почта или пароль.';
     if (m.indexOf('email not confirmed') >= 0) return 'Адрес не подтверждён — открой письмо и перейди по ссылке.';
     if (m.indexOf('user already registered') >= 0) return 'Такая почта уже зарегистрирована — войди.';
@@ -1375,7 +1386,7 @@
       logLogin('email');
       closeEmail();
     } catch (err) {
-      msg.textContent = 'Ошибка: ' + (err && err.message ? err.message : err);
+      msg.textContent = authErrorText(err);
       resetTurnstile();
     }
   }
