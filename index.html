@@ -728,7 +728,7 @@
             </div>
           </div>
           <div class="game-bar">
-            <span class="hint" style="color:var(--dim);font-size:11px;letter-spacing:.14em;text-transform:uppercase">Пробел — пауза</span>
+            <span class="hint" id="snake-hintbar" style="color:var(--dim);font-size:11px;letter-spacing:.14em;text-transform:uppercase">Пробел — пауза</span>
             <div class="dpad">
               <button class="up" type="button" data-dir="up" aria-label="Вверх">▲</button>
               <button class="left" type="button" data-dir="left" aria-label="Влево">◀</button>
@@ -1632,6 +1632,24 @@
     var overlay = document.getElementById('snake-overlay');
     var hint = document.getElementById('snake-hint');
     var startBtn = document.getElementById('snake-start');
+    var hintBar = document.getElementById('snake-hintbar');
+
+    // Запоминаем, с какого устройства зашли: ПК → WASD/стрелки, телефон → свайп.
+    var touchDevice = false;
+    try {
+      touchDevice = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+        ('ontouchstart' in window && navigator.maxTouchPoints > 0);
+    } catch (e) { touchDevice = false; }
+    try {
+      document.cookie = 'efe_dev=' + (touchDevice ? 'touch' : 'pc') + '; path=/; max-age=31536000; SameSite=Lax';
+    } catch (e) {}
+    if (touchDevice) {
+      hint.textContent = 'Свайп по полю или кнопки';
+      if (hintBar) hintBar.textContent = 'Свайп по полю · кнопки';
+    } else {
+      hint.textContent = 'WASD или стрелки · пробел — пауза';
+      if (hintBar) hintBar.textContent = 'Пробел — пауза';
+    }
 
     var headImg = new Image();
     headImg.src = 'img/eric-head-220.png';
