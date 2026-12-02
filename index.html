@@ -132,6 +132,8 @@
     cursor: default; opacity: .42; filter: grayscale(.7);
     box-shadow: none; pointer-events: none;
   }
+  button.btn { font-family: inherit; -webkit-appearance: none; appearance: none; }
+  .btn[disabled] { opacity: .45; filter: grayscale(.55); pointer-events: none; }
   .soon {
     display: inline-block; margin-left: 10px; font-size: 10.5px; letter-spacing: .16em;
     text-transform: uppercase; color: #ff8a8a; border: 1px solid #4a1a1c;
@@ -139,6 +141,37 @@
     vertical-align: middle; white-space: nowrap;
   }
   .btn-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+  /* ---------- проверка Cloudflare перед скачиванием ---------- */
+  .dlgate {
+    position: fixed; inset: 0; z-index: 120; display: flex; align-items: center;
+    justify-content: center; padding: 20px; background: rgba(4,4,7,.82);
+    backdrop-filter: blur(6px);
+  }
+  .dlgate[hidden] { display: none; }
+  .dlgate-box {
+    position: relative; width: 100%; max-width: 420px; padding: 26px 24px 22px;
+    border: 1px solid #2a2a34; border-radius: 8px;
+    background: linear-gradient(180deg, #14141a, #0b0b10);
+    box-shadow: 0 30px 90px -30px #000;
+  }
+  .dlgate-kicker {
+    font-size: 10px; letter-spacing: .24em; text-transform: uppercase; color: #e03535;
+    margin-bottom: 10px;
+  }
+  .dlgate-box h3 { margin: 0 0 8px; font-size: 19px; color: #fff; }
+  .dlgate-box p { margin: 0 0 16px; font-size: 13.5px; line-height: 1.55; color: var(--muted); }
+  .dlgate-cap { min-height: 68px; display: flex; justify-content: center; }
+  .dlgate-msg { min-height: 18px; margin: 10px 0 12px; font-size: 12.5px; color: #8a8a98; }
+  .dlgate-msg.bad { color: #ff8a8a; }
+  .dlgate-msg.ok { color: #79d18b; }
+  .dlgate-box .btn { width: 100%; text-align: center; }
+  .dlgate-x {
+    position: absolute; top: 10px; right: 12px; width: 30px; height: 30px;
+    border: 0; background: transparent; color: #6f6f7d; font-size: 22px; line-height: 1;
+    cursor: pointer;
+  }
+  .dlgate-x:hover { color: #fff; }
   .hero .meta { margin-top: 30px; display: flex; gap: 22px; justify-content: center; flex-wrap: wrap; color: var(--dim); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; }
   .hero .meta span::before { content: "◆"; color: var(--blood); margin-right: 8px; font-size: 8px; vertical-align: middle; }
 
@@ -176,6 +209,7 @@
     display: flex; flex-direction: column; gap: 12px;
   }
   .dl-card.main { border-color: #4a1a1c; }
+  .dl-card.demo { grid-column: 1 / -1; border-color: #4a1a1c; }
   .dl-card h3 { margin: 0; font-size: 16px; color: #fff; }
   .dl-card .dl-tag {
     display: inline-block; align-self: flex-start; font-size: 10.5px; letter-spacing: .12em;
@@ -213,9 +247,14 @@
     background: repeating-linear-gradient(0deg, rgba(255,255,255,.02) 0 1px, transparent 1px 4px);
     opacity: .7;
   }
+  .shot img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; z-index: 1; display: block;
+  }
   .shot span {
     position: relative; z-index: 2; padding: 14px; font-size: 11px; letter-spacing: .2em;
-    text-transform: uppercase; color: #6f6f7d;
+    text-transform: uppercase; color: #b9b9c6; width: 100%;
+    background: linear-gradient(transparent, rgba(4,4,7,.88));
   }
   .shot:hover { border-color: #35353f; }
   .shot.big { grid-column: span 2; aspect-ratio: auto; min-height: 260px; }
@@ -349,6 +388,72 @@
     nav a:not(#auth-btn) { display: none; }
     .auth-menu { left: 22px; right: 22px; width: auto; }
   }
+  /* ---------- мелкая полировка ---------- */
+  html { scroll-behavior: smooth; }
+  ::selection { background: rgba(224,53,53,.35); color: #fff; }
+  * { scrollbar-width: thin; scrollbar-color: #33333f #0a0a0f; }
+  ::-webkit-scrollbar { width: 10px; }
+  ::-webkit-scrollbar-track { background: #0a0a0f; }
+  ::-webkit-scrollbar-thumb { background: #2c2c38; border-radius: 8px; }
+  ::-webkit-scrollbar-thumb:hover { background: #3c3c4a; }
+
+  header { transition: background .25s ease, border-color .25s ease, box-shadow .25s ease; }
+  header.scrolled {
+    background: rgba(5,5,9,.94);
+    border-bottom-color: #26262f;
+    box-shadow: 0 12px 34px -22px #000;
+  }
+
+  .rev {
+    opacity: 0; transform: translateY(16px);
+    transition: opacity .65s ease, transform .7s cubic-bezier(.2,.7,.2,1);
+    will-change: opacity, transform;
+  }
+  .rev.in { opacity: 1; transform: none; }
+
+  .dl-card { transition: border-color .25s, transform .25s, box-shadow .25s; }
+  .dl-card:hover {
+    border-color: #3a3a48; transform: translateY(-2px);
+    box-shadow: 0 20px 44px -30px #000;
+  }
+  .btn { transition: transform .18s ease, border-color .18s, background .18s, box-shadow .18s, color .18s; }
+  .btn:active { transform: translateY(0); }
+  .btn.primary { position: relative; overflow: hidden; }
+  .btn.primary::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.16) 50%, transparent 70%);
+    transform: translateX(-130%); transition: transform .55s ease; pointer-events: none;
+  }
+  .btn.primary:hover::after { transform: translateX(130%); }
+
+  .shot img { transition: transform .8s cubic-bezier(.2,.7,.2,1), filter .5s; }
+  .shot:hover img { transform: scale(1.045); filter: brightness(1.08); }
+  .shot span { transition: color .2s; }
+  .shot:hover span { color: #fff; }
+
+  .hero .glow { animation: heroGlow 9s ease-in-out infinite; }
+  @keyframes heroGlow { 0%, 100% { opacity: .72; } 50% { opacity: 1; } }
+
+  .pill-demo {
+    display: inline-flex; align-items: center; gap: 8px;
+    margin: 18px 0 4px; padding: 6px 14px;
+    border: 1px solid #4a1a1c; border-radius: 999px;
+    background: rgba(224,53,53,.10); color: #ff9b9b;
+    font-size: 11px; letter-spacing: .18em; text-transform: uppercase;
+  }
+  .pill-demo b {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #e03535; box-shadow: 0 0 10px #e03535;
+  }
+
+  .dl-card.demo .btn { width: auto; flex: 1 1 220px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .rev, .rev.in { opacity: 1 !important; transform: none !important; transition: none !important; }
+    .hero .glow, .brand i { animation: none !important; }
+    .btn.primary::after { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -374,6 +479,7 @@
   <div class="hero wrap">
     <div class="glow"></div>
     <img class="logo" src="titel.png?v=5" alt="TITEL">
+    <div class="pill-demo"><b></b>Демо уже доступно · Windows</div>
     <div class="kicker">Психологический хоррор · 5 дней</div>
     <h1>ESCAPE FROM <span>ERIC</span></h1>
     <p class="lead">
@@ -381,8 +487,7 @@
       и не любит, когда гости уходят. Пять дней. Один выход.
     </p>
     <div class="buttons">
-      <span class="btn primary is-off" aria-disabled="true">Скачать лаунчер</span>
-      <span class="soon">скоро…</span>
+      <button class="btn primary" type="button" data-dl-gate="demo">Скачать демо</button>
       <a class="btn" href="#download">Все сборки</a>
       <a class="btn" href="https://boosty.to/escapefromeric">Поддержать</a>
     </div>
@@ -397,8 +502,21 @@
   <section id="download">
     <div class="wrap">
       <h2>Скачать</h2>
-      <div class="h3">Лаунчер — точка входа. Он сам проверит файлы, скачает обновление и запустит игру.</div>
+      <div class="h3">Сначала демо. Лаунчеры с полной версией выйдут к релизу.</div>
       <div class="dl">
+        <div class="dl-card demo">
+          <span class="dl-tag">Демо · Windows</span>
+          <h3>Escape From Eric — демо</h3>
+          <p>
+            Первые дни в доме Эрика: две поимки, три замка и всё, что успеешь
+            понять о нём до конца демо. Бесплатно, без установки лаунчера.
+          </p>
+          <div class="dl-size">2.0 demo · Windows 10/11 · ~0.8 ГБ</div>
+          <div class="btn-line">
+            <button class="btn primary" type="button" data-dl-gate="demo">Скачать демо</button>
+            <a class="btn" href="https://dark-titel.itch.io/escape-from-eric" target="_blank" rel="noopener">Страница на itch.io</a>
+          </div>
+        </div>
         <div class="dl-card main">
           <span class="dl-tag">Android</span>
           <h3>EFE Launcher</h3>
@@ -430,8 +548,9 @@
         </div>
       </div>
       <div class="dl-note">
-        Сборки готовятся к релизу. Ссылки появятся здесь же, без зеркал и ожидания —
-        следи за <a href="https://t.me/titel_official" class="cookie-link">Telegram TITEL</a>.
+        Демо уже доступно. Полная версия и лаунчеры — к релизу; ссылки появятся
+        здесь же, без зеркал и ожидания — следи за
+        <a href="https://t.me/titel_official" class="cookie-link">Telegram TITEL</a>.
       </div>
     </div>
   </section>
@@ -486,10 +605,26 @@
       <h2>Кадры</h2>
       <div class="h3">Так это выглядит.</div>
       <div class="shots">
-        <div class="shot big"><span>Парадная · три замка</span></div>
-        <div class="shot"><span>Второй этаж</span></div>
-        <div class="shot"><span>Подвал</span></div>
-        <div class="shot"><span>Двор · ночь</span></div>
+        <div class="shot big">
+          <img src="img/shots/eric-close.jpg" alt="Эрик в коридоре дома" loading="lazy">
+          <span>Эрик · он уже рядом</span>
+        </div>
+        <div class="shot">
+          <img src="img/shots/eric.jpg" alt="Фигура в конце коридора" loading="lazy">
+          <span>Коридор · конец пути</span>
+        </div>
+        <div class="shot">
+          <img src="img/shots/yard.jpg" alt="Двор и дом ночью" loading="lazy">
+          <span>Двор · ночь</span>
+        </div>
+        <div class="shot">
+          <img src="img/shots/gate.jpg" alt="Калитка и забор" loading="lazy">
+          <span>Калитка · выход?</span>
+        </div>
+        <div class="shot">
+          <img src="img/shots/bed.jpg" alt="Комната в доме" loading="lazy">
+          <span>Комната · здесь всё началось</span>
+        </div>
       </div>
       <div class="req-note">Скриншоты обновляются вместе с релизом. Полные сборки — в Telegram-канале TITEL.</div>
     </div>
@@ -1185,7 +1320,208 @@
   });
 </script>
 
-<!-- Ссылки на сборки появятся здесь, когда выложим релиз. -->
+<!-- ---------- скачивание: проверка Cloudflare ---------- -->
+<div class="dlgate" id="dlgate" hidden>
+  <div class="dlgate-box" role="dialog" aria-modal="true" aria-labelledby="dlgate-title">
+    <button class="dlgate-x" id="dlgate-x" type="button" aria-label="Закрыть">&times;</button>
+    <div class="dlgate-kicker">Проверка Cloudflare</div>
+    <h3 id="dlgate-title">Подтверди, что ты человек</h3>
+    <p id="dlgate-text">
+      Cloudflare проверит запрос. Это защищает файлы от автоматических скачиваний.
+    </p>
+    <div class="dlgate-cap" id="dlgate-cap"></div>
+    <div class="dlgate-msg" id="dlgate-msg"></div>
+    <button class="btn primary" id="dlgate-go" type="button" disabled>Получить ссылку</button>
+  </div>
+</div>
+
+<script>
+  // Ссылки на сборки. Пока пусто — до релиза: после проверки Cloudflare
+  // показываем, что файл ещё не выложен.
+  var EFE_DL = {
+    demo: 'https://dark-titel.itch.io/escape-from-eric',
+    pc: '',
+    apk: ''
+  };
+  var EFE_DL_NAMES = {
+    demo: 'Escape From Eric · демо',
+    pc: 'Escape From Eric · Windows',
+    apk: 'EFE Launcher · Android'
+  };
+
+  (function () {
+    var gate = document.getElementById('dlgate');
+    var capBox = document.getElementById('dlgate-cap');
+    var msg = document.getElementById('dlgate-msg');
+    var go = document.getElementById('dlgate-go');
+    var closeBtn = document.getElementById('dlgate-x');
+    var title = document.getElementById('dlgate-title');
+
+    var widget = null;
+    var token = null;
+    var kind = null;
+    var busy = false;
+
+    function say(text, cls) {
+      msg.textContent = text || '';
+      msg.className = 'dlgate-msg' + (cls ? ' ' + cls : '');
+    }
+
+    function reset() {
+      token = null;
+      busy = false;
+      go.disabled = true;
+      go.textContent = 'Получить ссылку';
+      if (widget !== null && window.turnstile) {
+        try { window.turnstile.reset(widget); } catch (e) {}
+      }
+    }
+
+    function mount() {
+      capBox.innerHTML = '';
+      widget = null;
+      token = null;
+      if (!window.turnstile || typeof window.turnstile.render !== 'function') {
+        say('Проверка не загрузилась. Отключи блокировщик и попробуй снова.', 'bad');
+        return;
+      }
+      widget = window.turnstile.render(capBox, {
+        sitekey: TURNSTILE_SITE_KEY,
+        theme: 'dark',
+        callback: function (t) {
+          token = t;
+          go.disabled = false;
+          say('');
+        },
+        'error-callback': function () {
+          say('Cloudflare не ответил. Попробуй ещё раз.', 'bad');
+        },
+        'expired-callback': function () {
+          token = null;
+          go.disabled = true;
+          say('Проверка истекла — пройди её заново.', 'bad');
+        }
+      });
+    }
+
+    function open(k) {
+      kind = k;
+      title.textContent = EFE_DL_NAMES[k] || 'Скачивание';
+      say('');
+      gate.hidden = false;
+      document.body.style.overflow = 'hidden';
+      reset();
+      mount();
+      setTimeout(function () { closeBtn.focus(); }, 30);
+    }
+
+    function close() {
+      gate.hidden = true;
+      document.body.style.overflow = '';
+    }
+
+    function grant() {
+      var url = EFE_DL[kind] || '';
+      if (!url) {
+        say('Файл ещё не выложен. Следи за Telegram — ссылка появится здесь.', 'ok');
+        go.disabled = true;
+        go.textContent = 'Скоро';
+        return;
+      }
+      say('Готово. Скачивание начинается…', 'ok');
+      go.disabled = true;
+      window.location.href = url;
+    }
+
+    go.addEventListener('click', function () {
+      if (busy) return;
+      if (!token) {
+        say('Сначала пройди проверку Cloudflare.', 'bad');
+        return;
+      }
+      busy = true;
+      go.disabled = true;
+      go.textContent = 'Проверяю…';
+      // Если серверная функция dl-gate задеплоена — подтверждаем токен
+      // на сервере. Без неё остаётся только проверка в браузере.
+      var url = SUPABASE_URL + '/functions/v1/dl-gate';
+      fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_KEY,
+          Authorization: 'Bearer ' + SUPABASE_KEY
+        },
+        body: JSON.stringify({ token: token, kind: kind })
+      }).then(function (r) {
+        if (r.status === 404) return { skipped: true };
+        if (!r.ok) throw new Error('status ' + r.status);
+        return r.json();
+      }).then(function (res) {
+        if (res && res.ok === false) throw new Error('rejected');
+        grant();
+      }).catch(function (e) {
+        // Серверная функция ещё не развёрнута или сеть недоступна.
+        // Проверка Cloudflare уже пройдена в браузере — не блокируем скачивание.
+        if (e && String(e.message) === 'rejected') {
+          busy = false;
+          go.disabled = false;
+          go.textContent = 'Получить ссылку';
+          say('Проверка не прошла. Обнови страницу и попробуй снова.', 'bad');
+          return;
+        }
+        grant();
+      });
+    });
+
+    closeBtn.addEventListener('click', close);
+    gate.addEventListener('click', function (e) {
+      if (e.target === gate) close();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !gate.hidden) close();
+    });
+
+    var triggers = document.querySelectorAll('[data-dl-gate]');
+    for (var i = 0; i < triggers.length; i++) {
+      triggers[i].addEventListener('click', function () {
+        open(this.getAttribute('data-dl-gate'));
+      });
+    }
+  })();
+</script>
+
+<script>
+  // Мелкая полировка: тень шапки при прокрутке и мягкое появление блоков.
+  (function () {
+    var head = document.querySelector('header');
+    function onScroll() {
+      if (head) head.classList.toggle('scrolled', window.scrollY > 8);
+    }
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    if (!('IntersectionObserver' in window)) return;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) return;
+
+    var items = [].slice.call(document.querySelectorAll('main section .wrap > *'));
+    items.forEach(function (el) { el.classList.add('rev'); });
+
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        e.target.classList.add('in');
+        io.unobserve(e.target);
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -36px 0px' });
+
+    items.forEach(function (el, i) {
+      el.style.transitionDelay = (Math.min(i % 4, 3) * 45) + 'ms';
+      io.observe(el);
+    });
+  })();
+</script>
 
 </body>
 </html>
