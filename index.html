@@ -127,6 +127,18 @@
     box-shadow: 0 10px 34px -12px rgba(224,53,53,.65);
   }
   .btn.primary:hover { background: linear-gradient(180deg, #d92b2b, #a11418); border-color: #ff6a6a; }
+  /* Неактивная кнопка: сборка ещё не выложена. Наведение и нажатие отключены. */
+  .btn.is-off, .btn[aria-disabled="true"] {
+    cursor: default; opacity: .42; filter: grayscale(.7);
+    box-shadow: none; pointer-events: none;
+  }
+  .soon {
+    display: inline-block; margin-left: 10px; font-size: 10.5px; letter-spacing: .16em;
+    text-transform: uppercase; color: #ff8a8a; border: 1px solid #4a1a1c;
+    background: rgba(224,53,53,.08); border-radius: 3px; padding: 4px 9px;
+    vertical-align: middle; white-space: nowrap;
+  }
+  .btn-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
   .hero .meta { margin-top: 30px; display: flex; gap: 22px; justify-content: center; flex-wrap: wrap; color: var(--dim); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; }
   .hero .meta span::before { content: "◆"; color: var(--blood); margin-right: 8px; font-size: 8px; vertical-align: middle; }
 
@@ -156,7 +168,7 @@
   .card h3 { margin: 0 0 8px; font-size: 16px; color: #fff; letter-spacing: .01em; }
   .card p { margin: 0; color: var(--muted); font-size: 14px; }
 
-  /* Скачивание: файлы лежат на MEGA, сайт только ведёт по ссылке. */
+  /* Скачивание: файлы лежат в downloads/ рядом с сайтом. */
   .dl { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
   .dl-card {
     background: linear-gradient(180deg, var(--panel-2), var(--panel));
@@ -369,7 +381,8 @@
       и не любит, когда гости уходят. Пять дней. Один выход.
     </p>
     <div class="buttons">
-      <a class="btn primary" href="#" data-dl="launcher-pc">Скачать лаунчер</a>
+      <span class="btn primary is-off" aria-disabled="true">Скачать лаунчер</span>
+      <span class="soon">скоро…</span>
       <a class="btn" href="#download">Все сборки</a>
       <a class="btn" href="https://boosty.to/escapefromeric">Поддержать</a>
     </div>
@@ -395,7 +408,10 @@
             из неизвестных источников — лаунчер откроет нужный экран сам.
           </p>
           <div class="dl-size">2.3 · APK · 48 КБ</div>
-          <a class="btn primary" href="#" data-dl="launcher-apk">Скачать APK</a>
+          <div class="btn-line">
+            <span class="btn primary is-off" aria-disabled="true">Скачать APK</span>
+            <span class="soon">скоро…</span>
+          </div>
         </div>
         <div class="dl-card">
           <span class="dl-tag">Windows</span>
@@ -406,16 +422,16 @@
             в Telegram — там же контрольная сумма и зеркала.
           </p>
           <div class="dl-size">1.4 · EXE · Windows 10/11</div>
-          <a class="btn primary" href="#" data-dl="launcher-pc">Скачать лаунчер</a>
-          <a class="btn" href="https://t.me/titel_official" target="_blank" rel="noopener">Получить в Telegram</a>
+          <div class="btn-line">
+            <span class="btn primary is-off" aria-disabled="true">Скачать лаунчер</span>
+            <span class="soon">скоро…</span>
+            <a class="btn" href="https://t.me/titel_official" target="_blank" rel="noopener">Telegram</a>
+          </div>
         </div>
       </div>
       <div class="dl-note">
-        Файлы лежат прямо на сайте — без зеркал и без ожидания. Сверь контрольную
-        сумму после скачивания:<br>
-        Лаунчер Windows · SHA-256: <code>1781E1259F5E1878D378913D72DB25047653E19261608A48B905E4814AD22356</code><br>
-        Лаунчер Android · SHA-256: <code>22B48EF62666BDF25D1137E8692F734200D65F0B665773E13C502B7B19411733</code>
-        <br>Канал с анонсами и скриншотами — <a href="https://t.me/titel_official" class="cookie-link">Telegram TITEL</a>.
+        Сборки готовятся к релизу. Ссылки появятся здесь же, без зеркал и ожидания —
+        следи за <a href="https://t.me/titel_official" class="cookie-link">Telegram TITEL</a>.
       </div>
     </div>
   </section>
@@ -1169,35 +1185,7 @@
   });
 </script>
 
-<script>
-  // ---------------------------------------------------------------
-  // Ссылки на сборки. Одно место, чтобы не искать URL по странице:
-  // все элементы с data-dl подхватывают адрес отсюда.
-  // Лаунчеры лежат в downloads/ на самом сайте.
-  // ---------------------------------------------------------------
-  var EFE_DL = {
-    pc: 'downloads/EfeLauncher.exe',
-    apk: 'downloads/EfeLauncher.apk'
-  };
-  var EFE_DL_ALIAS = { 'launcher-pc': 'pc', 'launcher-apk': 'apk' };
-
-  (function () {
-    var nodes = document.querySelectorAll('[data-dl]');
-    for (var i = 0; i < nodes.length; i++) {
-      var key = nodes[i].getAttribute('data-dl');
-      var url = EFE_DL[EFE_DL_ALIAS[key] || key];
-      if (!url) {
-        nodes[i].setAttribute('aria-disabled', 'true');
-        nodes[i].style.opacity = '.45';
-        nodes[i].style.pointerEvents = 'none';
-        continue;
-      }
-      nodes[i].setAttribute('href', url);
-      nodes[i].setAttribute('target', '_blank');
-      nodes[i].setAttribute('rel', 'noopener');
-    }
-  })();
-</script>
+<!-- Ссылки на сборки появятся здесь, когда выложим релиз. -->
 
 </body>
 </html>
