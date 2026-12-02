@@ -369,7 +369,7 @@
       и не любит, когда гости уходят. Пять дней. Один выход.
     </p>
     <div class="buttons">
-      <a class="btn primary" href="#" data-dl="launcher">Скачать лаунчер</a>
+      <a class="btn primary" href="#" data-dl="launcher-pc">Скачать лаунчер</a>
       <a class="btn" href="#download">Все сборки</a>
       <a class="btn" href="https://boosty.to/escapefromeric">Поддержать</a>
     </div>
@@ -394,8 +394,8 @@
             APK и запускает её. Нужен Android 8.0 и разрешение на установку
             из неизвестных источников — лаунчер откроет нужный экран сам.
           </p>
-          <div class="dl-size">2.4 · APK · 57 КБ</div>
-          <a class="btn primary" href="#" data-dl="launcher">Скачать с MEGA</a>
+          <div class="dl-size">2.3 · APK · 48 КБ</div>
+          <a class="btn primary" href="#" data-dl="launcher-apk">Скачать APK</a>
         </div>
         <div class="dl-card">
           <span class="dl-tag">Windows</span>
@@ -406,13 +406,15 @@
             MEGA не открывается.
           </p>
           <div class="dl-size">2.1.2 · ZIP · IL2CPP</div>
+          <a class="btn primary" href="#" data-dl="launcher-pc">Скачать лаунчер</a>
           <a class="btn" href="https://t.me/titel_official" target="_blank" rel="noopener">Получить в Telegram</a>
         </div>
       </div>
       <div class="dl-note">
-        Лаунчер лежит на MEGA — прямых зеркал у нас нет. Если ссылка не открывается,
-        включи VPN: MEGA иногда недоступна из отдельных сетей. Контрольная сумма
-        SHA-256: <code>0A4D3BE7833B71E826F96E5A82E4D4A9FE98208DFEEE3C58C26D3C626773CA06</code> — сверь после скачивания.
+        Файлы лежат прямо на сайте — без зеркал и без ожидания. Сверь контрольную
+        сумму после скачивания:<br>
+        Лаунчер Windows · SHA-256: <code>1781E1259F5E1878D378913D72DB25047653E19261608A48B905E4814AD22356</code><br>
+        Лаунчер Android · SHA-256: <code>22B48EF62666BDF25D1137E8692F734200D65F0B665773E13C502B7B19411733</code>
         <br>Канал с анонсами и скриншотами — <a href="https://t.me/titel_official" class="cookie-link">Telegram TITEL</a>.
       </div>
     </div>
@@ -1171,16 +1173,19 @@
   // ---------------------------------------------------------------
   // Ссылки на сборки. Одно место, чтобы не искать URL по странице:
   // все элементы с data-dl подхватывают адрес отсюда.
-  // Файлы лежат на MEGA, прямых зеркал нет.
+  // Лаунчеры лежат в downloads/ на самом сайте.
   // ---------------------------------------------------------------
   var EFE_DL = {
-    launcher: 'https://mega.nz/file/eX4kQLSQ#rJiUnMhTYFHf2N5RBOFFJSN9-q-09vLubEj7bTrEJK8'
+    pc: 'downloads/EfeLauncher.exe',
+    apk: 'downloads/EfeLauncher.apk'
   };
+  var EFE_DL_ALIAS = { 'launcher-pc': 'pc', 'launcher-apk': 'apk' };
 
   (function () {
     var nodes = document.querySelectorAll('[data-dl]');
     for (var i = 0; i < nodes.length; i++) {
-      var url = EFE_DL[nodes[i].getAttribute('data-dl')];
+      var key = nodes[i].getAttribute('data-dl');
+      var url = EFE_DL[EFE_DL_ALIAS[key] || key];
       if (!url) {
         nodes[i].setAttribute('aria-disabled', 'true');
         nodes[i].style.opacity = '.45';
