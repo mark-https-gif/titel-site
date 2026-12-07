@@ -18,7 +18,15 @@ const COOKIE = "efe_gate";
 
 // Страницы, доступные без проверки: сам шлюз и юридические документы
 // (на них ведут ссылки из лаунчера и магазинов).
-const FREE = ["/gate.html", "/license.html", "/privacy.html"];
+//
+// В списке обе формы адреса: Cloudflare Pages отдаёт /gate.html как /gate
+// (308 без .html), и если знать только одну форму, шлюз зациклится на себе.
+const FREE = ["/gate", "/gate.html", "/license", "/license.html", "/privacy", "/privacy.html"];
+
+function isFree(pathname) {
+  const p = pathname.replace(/\/+$/, "") || "/";
+  return FREE.includes(p);
+}
 
 // Файлы ресурсов — отдаём как есть.
 const ASSET = /\.(css|js|mjs|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|mp3|ogg|wav|mp4|webm|zip|txt|map|webmanifest)$/i;
@@ -108,7 +116,7 @@ export async function onRequest(context) {
   if (!env.TURNSTILE_SECRET) return next();
 
   // Страницы, которые отдаются без проверки.
-  if (FREE.includes(url.pathname)) return next();
+  if (isFree(url.pathname)) return next();
 
   // Функции шлюза (/api/gate) не гоняем через сам шлюз.
   if (url.pathname.startsWith("/api/")) return next();
@@ -124,7 +132,8 @@ export async function onRequest(context) {
   return new Response(null, {
     status: 302,
     headers: {
-      Location: "/gate.html?next=" + encodeURIComponent(back),
+      // Без .html: иначе Cloudflare сначала ответит 308, и выйдет лишний круг.
+      Location: "/gate?next=" + encodeURIComponent(back),
       "Cache-Control": "no-store",
     },
   });

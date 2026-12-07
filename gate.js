@@ -35,8 +35,9 @@
   if (!ENABLED) return;
 
   // Страницы, которые открываются без проверки: юридические (на них ведут
-  // ссылки из лаунчера и магазинов) и сам шлюз.
-  var FREE = ['gate.html', 'license.html', 'privacy.html'];
+  // ссылки из лаунчера и магазинов) и сам шлюз. Обе формы адреса: Cloudflare
+  // отдаёт /gate.html как /gate.
+  var FREE = ['gate', 'gate.html', 'license', 'license.html', 'privacy', 'privacy.html'];
 
   var page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   if (FREE.indexOf(page) >= 0) return;
