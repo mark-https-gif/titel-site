@@ -186,6 +186,42 @@
   var widgetErrors = 0;
   var busy = false;
 
+  // Защита от карусели. Если страница ушла на сайт, а сервер её не пустил
+  // (например, сервер выдал пропуск, но не признал его), она вернётся сюда —
+  // с новым кодом проверки, и так без конца. Три витка за 20 секунд — это не
+  // человек и не сеть: останавливаемся и показываем код, по нему видно в
+  // логах, что случилось.
+  var HOP_KEY = 'efe_gate_hop';
+
+  function go(url) {
+    var n = 0;
+    var start = 0;
+    try {
+      var s = JSON.parse(sessionStorage.getItem(HOP_KEY) || '{}');
+      start = Number(s.t) || 0;
+      n = Number(s.n) || 0;
+    } catch (e) {}
+    if (!start || Date.now() - start > 20000) {
+      start = Date.now();
+      n = 0;
+    }
+    n++;
+    try { sessionStorage.setItem(HOP_KEY, JSON.stringify({ t: start, n: n })); } catch (e) {}
+
+    if (n > 3) {
+      // Скорее всего пропуск испорчен (например, сменили ключ подписи).
+      // Стираем его, чтобы следующая загрузка показала проверку, а не
+      // гоняла по кругу.
+      document.cookie = COOKIE + '=; path=/; max-age=0';
+      try { localStorage.removeItem(LAST_KEY); } catch (e) {}
+      try { sessionStorage.removeItem(HOP_KEY); } catch (e) {}
+      busy = false;
+      say('Проверка не срабатывает. Сообщи нам код ' + checkId + ' и обнови страницу.');
+      return;
+    }
+    location.replace(url);
+  }
+
   // Куда вернуть. Пускаем только свои страницы: чужая ссылка в next
   // превратила бы шлюз в открытый редирект.
   function nextUrl() {
@@ -216,6 +252,21 @@
   // Supabase, чтобы страница не была мёртвой.
   var API = '/api/gate';
   var FALLBACK = SUPABASE_URL + '/functions/v1/site-gate';
+
+  // Есть ли серверный шлюз. На Cloudflare Pages функция /api/gate отвечает
+  // JSON даже на пустой токен; на статическом хостинге будет 404/405. От
+  // этого зависит, можно ли ставить пропуск своей рукой: на Cloudflare
+  // сервер сверит подпись и самодельную cookie не примет — и выйдет карусель.
+  var serverGate = false;
+  fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{"token":"probe","id":"000000"}'
+  }).then(function (r) {
+    return r.json().catch(function () { return null; }).then(function (j) {
+      if (j && typeof j.ok === 'boolean') serverGate = true;
+    });
+  }).catch(function () {});
 
   function say(text, bad) {
     status.textContent = text || '';
@@ -350,7 +401,7 @@
           try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch (e) {}
           if (res.ray) rayEl.textContent = res.ray;
           say('Проверка пройдена. Переходим…');
-          location.replace(nextUrl());
+          go(nextUrl());
           return;
         }
 
@@ -359,7 +410,7 @@
         try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch (e) {}
         if (res.ray) rayEl.textContent = res.ray;
         say('Проверка пройдена. Переходим…');
-        location.replace(nextUrl());
+        go(nextUrl());
       })
       .catch(function () {
         // Сеть не дошла. На статике пускаем; на Cloudflare сервер сам
@@ -373,15 +424,24 @@
       });
   }
 
-  // Проверку выполнить невозможно (наша сторона). Пускаем на 5 минут и
-  // говорим об этом прямо, чтобы не выглядело как «сайт пустил просто так».
+  // Проверку выполнить невозможно (наша сторона). На статическом хостинге
+  // пускаем на 5 минут и говорим об этом прямо. На Cloudflare так нельзя:
+  // пропуск подписывает сервер, самодельная cookie там не примется — и
+  // человек попадёт в бесконечную карусель. Поэтому честно говорим и
+  // оставляем код проверки.
   function bypass(res) {
+    if (serverGate) {
+      if (res && res.ray) rayEl.textContent = res.ray;
+      busy = false;
+      say('Проверка сейчас недоступна. Сообщи нам код ' + checkId + ' и попробуй позже.');
+      return;
+    }
     var exp = Math.floor(Date.now() / 1000) + 300;
     setCookie(COOKIE, exp + '..offline', 300);
     try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch (e) {}
     if (res && res.ray) rayEl.textContent = res.ray;
     say('Проверка сейчас недоступна — пускаем без неё.');
-    setTimeout(function () { location.replace(nextUrl()); }, 700);
+    setTimeout(function () { go(nextUrl()); }, 700);
   }
 
   function fail(res) {
@@ -409,7 +469,7 @@
       try { last = Number(localStorage.getItem(LAST_KEY)) || 0; } catch (e) {}
       if (!last || Date.now() - last <= IDLE_MS) {
         try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch (e) {}
-        location.replace(nextUrl());
+        go(nextUrl());
       }
     }
   }

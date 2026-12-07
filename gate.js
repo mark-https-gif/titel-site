@@ -81,6 +81,8 @@
 
   if (passOk() && !idle) {
     touch();
+    // Пропуск принят — счётчик переходов шлюза больше не нужен.
+    try { sessionStorage.removeItem('efe_gate_hop'); } catch (e) {}
     return;
   }
 
