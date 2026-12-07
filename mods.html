@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Шлюз: без пройденной проверки Cloudflare страница сразу уходит на gate.html. -->
+<script src="gate.js"></script>
+<title>Моды — TITEL</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#06060a">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="account.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="index.html"><i></i>TITEL</a>
+    <nav>
+      <a href="index.html">Главная</a>
+      <a href="mods.html" class="here keep">Моды</a>
+      <a href="account.html" class="keep">Аккаунт</a>
+      <a href="#" id="logout" class="keep">Выйти</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="gate" id="gate">Проверяем вход…</div>
+
+  <div id="app" hidden>
+    <h1>Моды</h1>
+    <p class="sub">Публикация от имени аккаунта <b id="whoName">…</b>. Пакет проверит Cerberus ModGuard и подпишет своей подписью Ed25519.</p>
+
+    <div class="grid">
+
+      <section class="card wide">
+        <h2>Опубликовать мод</h2>
+        <p class="hint">
+          Выбери готовый <b>.efemod</b> (или <b>.efemap</b>). Автор в манифесте заменится на твой ник,
+          старая подпись убирается — сервер подпишет пакет заново. Мод появится в каталоге сразу после проверки.
+        </p>
+
+        <label for="packFile">Файл мода</label>
+        <input id="packFile" type="file" accept=".efemod,.efemap,application/zip">
+
+        <div id="manifestInfo" class="hint" style="margin-top:10px"></div>
+
+        <button class="btn primary" id="publish" type="button" disabled>Опубликовать</button>
+        <p class="msg" id="publishMsg"></p>
+      </section>
+
+      <section class="card wide">
+        <h2>Мои моды</h2>
+        <div class="list" id="myMods"><div class="hint">Загружаю…</div></div>
+      </section>
+
+      <section class="card wide">
+        <h2>Каталог</h2>
+        <p class="hint">Проверенные моды, которые видны в лаунчере и игре.</p>
+        <div class="list" id="catalog"><div class="hint">Загружаю…</div></div>
+      </section>
+
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="session.js"></script>
+<script src="account-common.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const sb = EFE.sb;
+
+  let user = null;
+  let nick = '';
+  let pending = null; // { file, man, slug, version, ext }
+
+  function setMsg(text, kind) {
+    const el = $('publishMsg');
+    el.textContent = text || '';
+    el.className = 'msg' + (kind ? ' ' + kind : '');
+  }
+
+  function badge(status) {
+    if (status === 'approved') return '<span class="badge ok">одобрен</span>';
+    if (status === 'rejected') return '<span class="badge no">отклонён</span>';
+    return '<span class="badge wait">на проверке</span>';
+  }
+
+  function modUrl(path) {
+    return EFE.url + '/storage/v1/object/public/mods/' + path.split('/').map(encodeURIComponent).join('/');
+  }
+
+  function itemHtml(m, own) {
+    const name = EFE.esc(m.name || m.slug);
+    const ver = EFE.esc(m.version || '');
+    const author = EFE.esc(m.author || '');
+    const size = EFE.fmtBytes(m.file_size);
+    const date = EFE.fmtDate(m.created_at);
+    const link = (m.status === 'approved' && m.file_path)
+      ? '<a class="btn ghost small" href="' + EFE.esc(modUrl(m.file_path)) + '" target="_blank" rel="noopener">Скачать</a>'
+      : '';
+    return '<div class="item">'
+      + '<div><div class="t">' + name + ' <span class="hint">' + ver + '</span></div>'
+      + '<div class="s">' + (own ? '' : 'автор: ' + (author || '—') + ' · ') + size + (date ? ' · ' + date : '') + '</div></div>'
+      + '<div class="row">' + badge(m.status) + link + '</div>'
+      + '</div>';
+  }
+
+  async function loadMyMods() {
+    const box = $('myMods');
+    const { data, error } = await sb.from('mods')
+      .select('slug,name,author,version,status,file_size,file_path,created_at')
+      .eq('uploader', user.id)
+      .order('created_at', { ascending: false });
+
+    if (error) { box.innerHTML = '<div class="hint">Не удалось загрузить: ' + EFE.esc(error.message) + '</div>'; return; }
+    if (!data || !data.length) { box.innerHTML = '<div class="hint">Пока ничего не опубликовано.</div>'; return; }
+    box.innerHTML = data.map((m) => itemHtml(m, true)).join('');
+  }
+
+  async function loadCatalog() {
+    const box = $('catalog');
+    const { data, error } = await sb.from('mods')
+      .select('slug,name,author,version,status,file_size,file_path,created_at')
+      .eq('status', 'approved')
+      .order('created_at', { ascending: false })
+      .limit(60);
+
+    if (error) { box.innerHTML = '<div class="hint">Не удалось загрузить: ' + EFE.esc(error.message) + '</div>'; return; }
+    if (!data || !data.length) { box.innerHTML = '<div class="hint">Каталог пока пуст.</div>'; return; }
+    box.innerHTML = data.map((m) => itemHtml(m, false)).join('');
+  }
+
+  // ------------------------------------------------------------ разбор пакета
+  $('packFile').onchange = async function () {
+    pending = null;
+    $('publish').disabled = true;
+    $('manifestInfo').textContent = '';
+    setMsg('');
+
+    const file = this.files[0];
+    if (!file) return;
+
+    if (file.size > 64 * 1024 * 1024) {
+      $('manifestInfo').innerHTML = '<span style="color:#ff9b9b">Файл больше 64 МБ.</span>';
+      return;
+    }
+
+    try {
+      const zip = await JSZip.loadAsync(file);
+      const mf = zip.file('manifest.json');
+      if (!mf) throw new Error('в пакете нет manifest.json');
+
+      let man;
+      try {
+        man = JSON.parse((await mf.async('string')).replace(/^\uFEFF/, ''));
+      } catch (e) {
+        throw new Error('manifest.json повреждён');
+      }
+
+      if (!man || typeof man.id !== 'string' || !man.id) throw new Error('в манифесте нет id');
+      const slug = man.id.toLowerCase();
+      if (!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(slug)) throw new Error('id мода недопустим: ' + man.id);
+
+      const version = String(man.version || '1.0.0').replace(/[^A-Za-z0-9._-]/g, '') || '1.0.0';
+      const ext = /\.efemap$/i.test(file.name) || man.kind === 'map' ? 'efemap' : 'efemod';
+
+      pending = { file: file, man: man, slug: slug, version: version, ext: ext };
+
+      $('manifestInfo').innerHTML =
+        'Найдено: <b>' + EFE.esc(man.name || man.id) + '</b> ' + EFE.esc(version)
+        + ' · id <b>' + EFE.esc(slug) + '</b>'
+        + ' · автор станет <b>' + EFE.esc(nick) + '</b>';
+      $('publish').disabled = false;
+    } catch (e) {
+      $('manifestInfo').innerHTML = '<span style="color:#ff9b9b">' + EFE.esc(e.message || e) + '</span>';
+    }
+  };
+
+  // ------------------------------------------------------------ публикация
+  $('publish').onclick = async function () {
+    if (!pending) return;
+
+    const btn = this;
+    btn.disabled = true;
+    setMsg('Проверяю и публикую…');
+
+    try {
+      const { file, man, slug, version, ext } = pending;
+
+      // Автор — аккаунт. Старую подпись убираем: ModGuard подписывает заново.
+      const zip = await JSZip.loadAsync(file);
+      man.author = nick;
+      zip.file('manifest.json', JSON.stringify(man, null, 2));
+      zip.remove('signature.json');
+
+      const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+      const fileName = slug + '-' + version + '.' + ext;
+      const path = user.id + '/' + fileName;
+
+      const up = await sb.storage.from('mods-inbox').upload(path, blob, {
+        contentType: 'application/octet-stream',
+        upsert: true,
+      });
+      if (up.error) throw new Error('загрузка: ' + up.error.message);
+
+      const { data: sess } = await sb.auth.getSession();
+      const token = sess && sess.session && sess.session.access_token;
+      if (!token) throw new Error('сессия истекла — войди заново');
+
+      const res = await fetch(EFE.url + '/functions/v1/cerberus-modguard', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + token,
+        },
+        body: JSON.stringify({ path: path }),
+      });
+
+      let out = null;
+      try { out = await res.json(); } catch (e) { out = null; }
+
+      if (res.status === 409) {
+        throw new Error('мод с id «' + slug + '» уже есть в каталоге — подними версию или смени id');
+      }
+      if (!res.ok || !out || !out.ok) {
+        const why = out && (out.error || (out.reasons && out.reasons.join('; ')));
+        throw new Error(why || ('сервер ответил ' + res.status));
+      }
+
+      setMsg('Готово: «' + (man.name || slug) + '» одобрен и подписан. Можно ставить в игре.', 'ok');
+      pending = null;
+      $('packFile').value = '';
+      $('manifestInfo').textContent = '';
+      await Promise.all([loadMyMods(), loadCatalog()]);
+    } catch (e) {
+      setMsg(e.message || String(e));
+      btn.disabled = false;
+    }
+  };
+
+  // ------------------------------------------------------------ старт
+  $('logout').onclick = async function (ev) {
+    ev.preventDefault();
+    try { await sb.auth.signOut(); } catch (e) {}
+    location.replace('index.html');
+  };
+
+  (async function boot() {
+    const ctx = await EFE.requireUser();
+    if (!ctx) return;
+    user = ctx.user;
+
+    nick = EFE.displayName(user);
+    try {
+      const { data: p } = await sb.from('game_profiles').select('nick').eq('user_id', user.id).maybeSingle();
+      if (p && p.nick) nick = p.nick;
+    } catch (e) {}
+
+    $('whoName').textContent = nick;
+    $('gate').hidden = true;
+    $('app').hidden = false;
+    await Promise.all([loadMyMods(), loadCatalog()]);
+  })();
+</script>
+</body>
+</html>

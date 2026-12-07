@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Шлюз: без пройденной проверки Cloudflare страница сразу уходит на gate.html. -->
+<script src="gate.js"></script>
 <title>TITEL — Escape From Eric</title>
 <meta name="description" content="Escape From Eric — хоррор про побег из дома Эрика. Пять дней, три замка, один ключ. Студия TITEL.">
 <meta name="theme-color" content="#06060a">
@@ -569,7 +571,7 @@
     </div>
     <div class="meta">
       <span>PC · Windows</span>
-      <span>Android 8.0+</span>
+      <span>Сайт и моды</span>
       <span>Одиночная и сеть</span>
       <span>IL2CPP</span>
     </div>
@@ -594,17 +596,16 @@
           </div>
         </div>
         <div class="dl-card main">
-          <span class="dl-tag">Android</span>
-          <h3>EFE Launcher</h3>
+          <span class="dl-tag">Аккаунт и моды</span>
+          <h3>Сайт вместо приложения</h3>
           <p>
-            Ставится один раз. Дальше он сам проверяет обновления игры, качает
-            APK и запускает её. Нужен Android 8.0 и разрешение на установку
-            из неизвестных источников — лаунчер откроет нужный экран сам.
+            Android-приложение отменено. Аккаунт, настройки профиля и публикация
+            модов теперь на сайте — открывается с телефона и компьютера, без установки.
           </p>
-          <div class="dl-size">2.3 · APK · 48 КБ</div>
+          <div class="dl-size">работает в браузере · HTTPS</div>
           <div class="btn-line">
-            <span class="btn primary is-off" aria-disabled="true">Скачать APK</span>
-            <span class="soon">скоро…</span>
+            <a class="btn primary" href="account.html">Настройки аккаунта</a>
+            <a class="btn" href="mods.html">Публикация модов</a>
           </div>
         </div>
         <div class="dl-card">
@@ -615,12 +616,12 @@
             качает обновления и запускает её. Отдельный архив сборки выдаём
             в Telegram — там же контрольная сумма и зеркала.
           </p>
-          <div class="dl-size">1.4 · EXE · 82 КБ · Windows 10/11</div>
+          <div class="dl-size">2.0.0 · EXE · 6.7 МБ · Windows 10/11</div>
           <div class="btn-line">
             <a class="btn primary" href="downloads/EfeLauncherPC.exe" download>Скачать лаунчер</a>
             <a class="btn" href="https://t.me/titel_official" target="_blank" rel="noopener">Telegram</a>
           </div>
-          <div class="dl-size" style="font-family:Consolas,monospace;word-break:break-all">SHA-256: d8eebe1a122b53d0407ba51cafb34d0d56a63953c5e7cada77f60e0c742e4df2</div>
+          <div class="dl-size" style="font-family:Consolas,monospace;word-break:break-all">SHA-256: f11d6051e305f821ca42b1bbecae53702761216b3f97d175b3cb606aa0e279e4</div>
         </div>
       </div>
       <div class="dl-note">
@@ -789,25 +790,12 @@
           </table>
         </div>
         <div class="req-box">
-          <h4>Android <em>минимум</em></h4>
+          <h4>Сайт <em>браузер</em></h4>
           <table>
-            <tr><th>ОС</th><td>Android 8.0 (API 26)</td></tr>
-            <tr><th>Архитектура</th><td>ARMv7 / ARM64</td></tr>
-            <tr><th>Память</th><td>3 ГБ ОЗУ</td></tr>
-            <tr><th>Графика</th><td>OpenGL ES 3.0</td></tr>
-            <tr><th>Диск</th><td>2 ГБ свободно</td></tr>
-            <tr><th>Экран</th><td>Горизонтальная ориентация</td></tr>
-          </table>
-        </div>
-        <div class="req-box">
-          <h4>Android <em>рекомендуется</em></h4>
-          <table>
-            <tr><th>ОС</th><td>Android 11+</td></tr>
-            <tr><th>Архитектура</th><td>ARM64</td></tr>
-            <tr><th>Память</th><td>6 ГБ ОЗУ</td></tr>
-            <tr><th>Графика</th><td>OpenGL ES 3.2</td></tr>
-            <tr><th>Диск</th><td>3 ГБ свободно</td></tr>
-            <tr><th>Экран</th><td>6" и больше</td></tr>
+            <tr><th>Браузер</th><td>Chrome, Safari, Firefox, Edge</td></tr>
+            <tr><th>Устройства</th><td>ПК и телефон</td></tr>
+            <tr><th>Подпись</th><td>нужен HTTPS или localhost</td></tr>
+            <tr><th>Сеть</th><td>интернет</td></tr>
           </table>
         </div>
       </div>
@@ -831,7 +819,7 @@
         <div class="card">
           <span class="tag">Tools</span>
           <h3>Редактор</h3>
-          <p>Веб-версия для телефона, приложение для Android и мастер модов прямо в Unity.</p>
+          <p>Веб-версия для телефона и ПК, плюс мастер модов прямо в Unity.</p>
         </div>
         <div class="card">
           <span class="tag">Cerberus</span>
@@ -1047,7 +1035,8 @@
   function showUser(user) {
     currentUser = user || null;
     if (user) {
-      const name = user.user_metadata?.full_name
+      const name = user.user_metadata?.display_name
+                || user.user_metadata?.full_name
                 || user.user_metadata?.user_name
                 || user.email || 'Игрок';
       authBtn.textContent = name;
@@ -1060,12 +1049,14 @@
 
   // Возврат с Google/GitHub: login.html уводил на главную (этот адрес
   // точно разрешён в Supabase) и ставил флаг. Сессия уже в localStorage,
-  // поэтому просто возвращаем игрока на страницу входа в игру.
+  // поэтому возвращаем игрока туда, откуда он начал вход.
   function maybeBackToLogin(session) {
     if (!session) return false;
     if (localStorage.getItem('efe_game_login') !== '1') return false;
     localStorage.removeItem('efe_game_login');
-    location.replace('login.html');
+    const next = localStorage.getItem('efe_next') || '';
+    localStorage.removeItem('efe_next');
+    location.replace(/^[a-z0-9_-]+\.html$/i.test(next) ? next : 'login.html');
     return true;
   }
 
@@ -1082,6 +1073,8 @@
     accountPanel.className = 'auth-menu';
     accountPanel.innerHTML =
       '<div class="auth-who"></div>' +
+      '<button class="auth-item" id="acc-settings" type="button">Настройки аккаунта</button>' +
+      '<button class="auth-item" id="acc-mods" type="button">Мои моды</button>' +
       '<button class="auth-item" id="acc-game" type="button">Войти в игру</button>' +
       '<button class="auth-item" id="acc-page" type="button">Страница входа в игру</button>' +
       '<button class="auth-item" id="acc-out" type="button">Выйти</button>';
@@ -1089,10 +1082,16 @@
 
     const u = currentUser;
     const name = u
-      ? (u.user_metadata?.full_name || u.user_metadata?.user_name || u.email || 'Игрок')
+      ? (u.user_metadata?.display_name || u.user_metadata?.full_name || u.user_metadata?.user_name || u.email || 'Игрок')
       : 'Игрок';
     accountPanel.querySelector('.auth-who').textContent = name;
 
+    document.getElementById('acc-settings').onclick = function () {
+      location.href = 'account.html';
+    };
+    document.getElementById('acc-mods').onclick = function () {
+      location.href = 'mods.html';
+    };
     document.getElementById('acc-page').onclick = function () {
       location.href = 'login.html';
     };
@@ -1480,13 +1479,11 @@
   // показываем, что файл ещё не выложен.
   var EFE_DL = {
     demo: 'https://github.com/mark-https-gif/escape-from-eric-releases/releases/download/v2.0-demo/EscapeFromEric-2.0-demo-Windows.zip',
-    pc: 'downloads/EfeLauncherPC.exe',
-    apk: ''
+    pc: 'downloads/EfeLauncherPC.exe'
   };
   var EFE_DL_NAMES = {
     demo: 'Escape From Eric · демо',
-    pc: 'Escape From Eric · Windows',
-    apk: 'EFE Launcher · Android'
+    pc: 'Escape From Eric · Windows'
   };
 
   (function () {

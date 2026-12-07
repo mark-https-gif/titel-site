@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проверка безопасности — TITEL</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<script>
+  // Turnstile грузится асинхронно: до onload window.turnstile — пустой объект,
+  // render на нём падает. Ждём явный onload и только потом рисуем виджет.
+  window.efeTurnstileReady = false;
+  window.onTurnstileLoad = function () {
+    window.efeTurnstileReady = true;
+    if (typeof window.efeGateDraw === 'function') window.efeGateDraw();
+  };
+</script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>
+<style>
+  :root {
+    --bg: #000;
+    --text: #f2f2f5;
+    --muted: #a8a8b3;
+    --dim: #6b6b76;
+    --line: #26262e;
+    --accent: #e03535;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+  }
+  main {
+    flex: 1;
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 24px;
+    /* Как в оригинале: блок не по центру, а примерно на четверть ниже верха. */
+    padding-top: 22vh;
+  }
+  /* Логотип TITEL — тот же, что в шапке сайта и в иконке игры. */
+  .brand-mark {
+    display: block;
+    height: 64px;
+    width: auto;
+    /* У иконки чёрный фон: на чёрной странице он растворяется. */
+    mix-blend-mode: screen;
+    filter: drop-shadow(0 0 18px rgba(108, 255, 79, .18));
+  }
+  h1 {
+    margin: 26px 0 14px;
+    font-size: 28px;
+    line-height: 1.25;
+    font-weight: 700;
+  }
+  p.lead {
+    margin: 0;
+    max-width: 620px;
+    font-size: 15px;
+    color: var(--muted);
+  }
+  .captcha {
+    margin-top: 26px;
+    display: inline-flex;
+    align-items: center;
+    min-height: 78px;
+    min-width: 302px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+  }
+  .captcha:empty::after {
+    content: "Загружаю проверку…";
+    color: var(--dim);
+    font-size: 14px;
+  }
+  .status {
+    margin-top: 14px;
+    font-size: 14px;
+    color: var(--dim);
+    min-height: 22px;
+  }
+  .status.bad { color: var(--accent); }
+  .retry {
+    margin-left: 8px;
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--text);
+    text-decoration: underline;
+    font: inherit;
+    cursor: pointer;
+  }
+  footer {
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 24px 26px;
+  }
+  footer .rule { border-top: 1px solid var(--line); margin: 0 0 14px; }
+  footer .ray {
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  footer .links {
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  footer a { color: var(--muted); }
+  footer a:hover { color: var(--text); }
+  @media (max-width: 560px) {
+    main { padding-top: 12vh; }
+    h1 { font-size: 23px; }
+    .captcha { min-width: 0; width: 100%; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">
+    <img class="brand-mark" src="titel-logo.png" alt="TITEL" width="256" height="179">
+  </div>
+
+  <h1>Выполнение проверки безопасности</h1>
+  <p class="lead">
+    Этот веб-сайт использует сервис безопасности для защиты от вредоносных ботов.
+    Эта страница отображается, пока веб-сайт проверяет, что вы не бот.
+  </p>
+
+  <div class="captcha" id="gate-turnstile"></div>
+  <div class="status" id="gate-status"></div>
+</main>
+
+<footer>
+  <div class="rule"></div>
+  <div class="ray">Код проверки: <span id="gate-ray">—</span></div>
+  <div class="links">
+    Защита от ботов — Cloudflare Turnstile |
+    <a href="privacy.html">Конфиденциальность</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  var SUPABASE_URL = 'https://fgzngrvhahgigwnygerq.supabase.co';
+  // Ключ публичный, тот же, что на остальных страницах: он только говорит
+  // Supabase, к какому проекту идёт запрос. Секретов здесь нет.
+  var SUPABASE_KEY = 'sb_publishable_YYOatwvrCGIMRC8SMG9DYw_x9f5FZWj';
+
+  var COOKIE = 'efe_gate';
+  var LAST_KEY = 'efe_gate_last';
+  var IDLE_MS = 5 * 60 * 1000;
+
+  var box = document.getElementById('gate-turnstile');
+  var status = document.getElementById('gate-status');
+  var rayEl = document.getElementById('gate-ray');
+
+  // Код проверки: придумываем сразу и показываем, ещё до ответа сервера.
+  // Он же уходит в функцию и попадает в лог — если что-то заест, человек
+  // называет этот номер, и по нему находится запись.
+  var checkId = (function () {
+    var a = new Uint8Array(6);
+    (window.crypto || window.msCrypto).getRandomValues(a);
+    var s = '';
+    for (var i = 0; i < a.length; i++) s += ('0' + a[i].toString(16)).slice(-2);
+    return s;
+  })();
+  rayEl.textContent = checkId;
+
+  var widget = null;
+  var widgetErrors = 0;
+  var busy = false;
+
+  // Куда вернуть. Пускаем только свои страницы: чужая ссылка в next
+  // превратила бы шлюз в открытый редирект.
+  function nextUrl() {
+    var raw = '';
+    try {
+      raw = new URLSearchParams(location.search).get('next') || '';
+    } catch (e) {}
+    if (!raw) return 'index.html';
+    if (raw.charAt(0) !== '/' || raw.charAt(1) === '/' || raw.charAt(1) === '\\') return 'index.html';
+    if (/^\/\s*$/.test(raw)) return 'index.html';
+    return raw;
+  }
+
+  // На своём компьютере проверка не нужна и пройти её нельзя: Cloudflare
+  // не признаёт 127.0.0.1 для боевого виджета. Сразу уводим на страницу,
+  // но с ?preview=1 оставляем — так страницу можно посмотреть глазами.
+  if (
+    /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) &&
+    !/[?&]preview=1(&|$)/.test(location.search)
+  ) {
+    location.replace(nextUrl());
+    return;
+  }
+
+  // Где проверять токен. На Cloudflare Pages — своя функция /api/gate
+  // (она же ставит HttpOnly-cookie, которую читает серверный шлюз).
+  // Если функции нет (локальный просмотр, GitHub Pages) — пробуем
+  // Supabase, чтобы страница не была мёртвой.
+  var API = '/api/gate';
+  var FALLBACK = SUPABASE_URL + '/functions/v1/site-gate';
+
+  function say(text, bad) {
+    status.textContent = text || '';
+    status.className = 'status' + (bad ? ' bad' : '');
+  }
+
+  function setCookie(name, value, maxAge) {
+    var c = name + '=' + encodeURIComponent(value) +
+      '; path=/; max-age=' + maxAge + '; SameSite=Lax';
+    // На http:// (локальная проверка) браузер Secure-cookie выбросит.
+    if (location.protocol === 'https:') c += '; Secure';
+    document.cookie = c;
+  }
+
+  function draw() {
+    if (widget !== null || !window.efeTurnstileReady || !window.turnstile) return;
+    try {
+      widget = window.turnstile.render(box, {
+        sitekey: '0x4AAAAAAGXOxDmuHpgacwlH',
+        theme: 'dark',
+        language: 'ru',
+        callback: function (token) {
+          if (token) submit(token);
+        },
+        'expired-callback': function () {
+          widget = null;
+          box.innerHTML = '';
+          draw();
+          say('Проверка истекла. Пройди её ещё раз.');
+        },
+        'error-callback': function () {
+          widget = null;
+          box.innerHTML = '';
+          widgetErrors++;
+          // Один сбой — пробуем ещё раз. Второй — значит, виджет здесь
+          // не работает (например, домен не разрешён в Cloudflare), и
+          // запирать посетителя из-за этого нельзя.
+          if (widgetErrors >= 2) {
+            bypass(null);
+            return;
+          }
+          setTimeout(draw, 1200);
+          say('Проверка не загрузилась, пробую ещё раз…');
+        }
+      });
+    } catch (e) {
+      widget = null;
+      box.innerHTML = '';
+      setTimeout(draw, 1500);
+    }
+  }
+  window.efeGateDraw = draw;
+  draw();
+  // Если виджет не появился за 15 секунд, дальше ждать бессмысленно:
+  // люди не должны сидеть перед пустым прямоугольником.
+  setTimeout(function () {
+    if (widget === null && !busy) bypass(null);
+  }, 15000);
+  // Cloudflare может подгрузиться позже, чем сработает onload в кэше.
+  if (!window.efeTurnstileReady) {
+    var tries = 0;
+    var timer = setInterval(function () {
+      tries++;
+      if (window.efeTurnstileReady || tries > 40) clearInterval(timer);
+      else draw();
+    }, 250);
+  }
+
+  function post(url, body) {
+    return fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: SUPABASE_KEY,
+        Authorization: 'Bearer ' + SUPABASE_KEY
+      },
+      body: body
+    }).then(function (r) {
+      // 404/405/501 — такой функции здесь нет (статический хостинг).
+      if (r.status === 404 || r.status === 405 || r.status === 501) return null;
+      return r.json().catch(function () {
+        return { ok: false, error: 'status ' + r.status };
+      });
+    });
+  }
+
+  function submit(token) {
+    if (busy) return;
+    busy = true;
+    say('Проверяю…');
+
+    var body = JSON.stringify({ token: token, id: checkId });
+
+    // Сначала своя функция на Cloudflare Pages (/api/gate): она проверяет
+    // токен и ставит пропуск в cookie на сервере — подделать его из
+    // консоли нельзя, сервер сверяет подпись. Если функции нет (GitHub
+    // Pages, локально) — запасной путь через Supabase.
+    var fromApi = true;
+    post(API, body)
+      .then(function (res) {
+        if (res === null) {
+          fromApi = false;
+          return post(FALLBACK, body);
+        }
+        return res;
+      })
+      .then(function (res) {
+        if (!res) throw new Error('no-answer');
+        if (!res.ok) {
+          var code = res.error;
+          // Проверка сломана на нашей стороне — это не вина посетителя.
+          if (code === 'config' || code === 'network' || code === 'cloudflare') {
+            if (fromApi) {
+              // На Cloudflare без рабочей проверки сервер сам не пустит,
+              // а поддельная cookie только зациклит переходы. Честно
+              // говорим, что делать.
+              if (res.ray) rayEl.textContent = res.ray;
+              say('Проверка не настроена на сервере. Напиши нам код проверки.');
+              busy = false;
+              return;
+            }
+            bypass(res);
+            return;
+          }
+          fail(res);
+          return;
+        }
+
+        if (fromApi) {
+          // Cookie уже поставил сервер: подпись считается его ключом,
+          // отсюда её не подделать.
+          try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch (e) {}
+          if (res.ray) rayEl.textContent = res.ray;
+          say('Проверка пройдена. Переходим…');
+          location.replace(nextUrl());
+          return;
+        }
+
+        // Запасной путь: подпись пришла в ответе, ставим cookie сами.
+        setCookie(COOKIE, res.exp + '.' + res.ray + '.' + res.sig, Math.max(60, res.exp - Math.floor(Date.now() / 1000)));
+        try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch (e) {}
+        if (res.ray) rayEl.textContent = res.ray;
+        say('Проверка пройдена. Переходим…');
+        location.replace(nextUrl());
+      })
+      .catch(function () {
+        // Сеть не дошла. На статике пускаем; на Cloudflare сервер сам
+        // не пустит, поэтому остаёмся на странице.
+        if (fromApi) {
+          say('Сеть недоступна. Попробуй ещё раз.');
+          busy = false;
+          return;
+        }
+        bypass(null);
+      });
+  }
+
+  // Проверку выполнить невозможно (наша сторона). Пускаем на 5 минут и
+  // говорим об этом прямо, чтобы не выглядело как «сайт пустил просто так».
+  function bypass(res) {
+    var exp = Math.floor(Date.now() / 1000) + 300;
+    setCookie(COOKIE, exp + '..offline', 300);
+    try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch (e) {}
+    if (res && res.ray) rayEl.textContent = res.ray;
+    say('Проверка сейчас недоступна — пускаем без неё.');
+    setTimeout(function () { location.replace(nextUrl()); }, 700);
+  }
+
+  function fail(res) {
+    busy = false;
+    var code = res && res.error;
+    var text = 'Проверка не прошла. Обнови страницу и попробуй снова.';
+    if (code === 'rate') text = 'Слишком много попыток. Подожди пару минут.';
+    else if (code === 'captcha') text = 'Cloudflare не подтвердил проверку. Попробуй ещё раз.';
+    else if (code === 'token' || code === 'body') text = 'Проверка устарела. Обнови страницу.';
+    if (res && res.ray) rayEl.textContent = res.ray;
+    say(text);
+    if (widget !== null && window.turnstile) {
+      try { window.turnstile.reset(widget); } catch (e) {}
+    }
+  }
+
+  // Уже есть свежий пропуск — второй раз не мучаем. На режим предпросмотра
+  // (?preview=1) не действует: иначе страницу не посмотреть глазами.
+  var preview = /[?&]preview=1(&|$)/.test(location.search);
+  var m = document.cookie.match(/(?:^|;\s*)efe_gate=([^;]*)/);
+  if (m && !preview) {
+    var exp = parseInt(decodeURIComponent(m[1]).split('.')[0], 10);
+    if (exp && exp * 1000 > Date.now() + 30000) {
+      var last = 0;
+      try { last = Number(localStorage.getItem(LAST_KEY)) || 0; } catch (e) {}
+      if (!last || Date.now() - last <= IDLE_MS) {
+        try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch (e) {}
+        location.replace(nextUrl());
+      }
+    }
+  }
+})();
+</script>
+</body>
+</html>

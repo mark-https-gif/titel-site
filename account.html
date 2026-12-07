@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Шлюз: без пройденной проверки Cloudflare страница сразу уходит на gate.html. -->
+<script src="gate.js"></script>
+<title>Аккаунт - TITEL</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#06060a">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="account.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="index.html"><i></i>TITEL</a>
+    <nav>
+      <a href="index.html">Главная</a>
+      <a href="mods.html">Моды</a>
+      <a href="account.html" class="here keep">Аккаунт</a>
+      <a href="#" id="logout" class="keep">Выйти</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="gate" id="gate">Проверяем вход…</div>
+
+  <div id="app" hidden>
+    <div class="head">
+      <div class="avatar" id="avatarPreview">?</div>
+      <div>
+        <h1 id="whoName">Аккаунт</h1>
+        <p class="sub" id="whoEmail" style="margin:0"></p>
+      </div>
+    </div>
+
+    <div class="grid">
+
+      <!-- Профиль -->
+      <section class="card">
+        <h2>Профиль</h2>
+        <p class="hint">Ник виден в игре и в лобби. Аватар — только на сайте.</p>
+
+        <label for="nick">Ник</label>
+        <input id="nick" type="text" maxlength="24" placeholder="Как вас зовут" autocomplete="nickname">
+
+        <label for="avatarFile">Аватар (PNG, JPG или WebP, до 2 МБ)</label>
+        <input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp">
+
+        <button class="btn primary" id="saveProfile" type="button">Сохранить профиль</button>
+        <p class="msg" id="profileMsg"></p>
+      </section>
+
+      <!-- Пароль -->
+      <section class="card">
+        <h2>Пароль</h2>
+        <p class="hint">Один пароль для сайта и лаунчера. Минимум 8 символов.</p>
+
+        <label for="newPass">Новый пароль</label>
+        <input id="newPass" type="password" autocomplete="new-password" placeholder="••••••••">
+
+        <label for="newPass2">Ещё раз</label>
+        <input id="newPass2" type="password" autocomplete="new-password" placeholder="••••••••">
+
+        <button class="btn primary" id="savePass" type="button">Сменить пароль</button>
+        <p class="msg" id="passMsg"></p>
+      </section>
+
+      <!-- 2FA -->
+      <section class="card">
+        <h2>Двухфакторная аутентификация</h2>
+        <p class="hint">Код из приложения (Google Authenticator, Aegis, 1Password). При входе спросим его после пароля.</p>
+        <div id="mfaState" style="margin-top:10px"></div>
+
+        <div id="mfaEnroll" hidden>
+          <div class="qr" id="mfaQr"></div>
+          <p class="hint">Не получается отсканировать — введи ключ вручную:</p>
+          <div class="secret" id="mfaSecret"></div>
+          <label for="mfaCode">Код из приложения</label>
+          <input id="mfaCode" type="text" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code">
+          <button class="btn primary" id="mfaVerify" type="button">Включить 2FA</button>
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <button class="btn primary" id="mfaStart" type="button">Включить 2FA</button>
+          <button class="btn ghost" id="mfaDisable" type="button" hidden>Отключить 2FA</button>
+        </div>
+        <p class="msg" id="mfaMsg"></p>
+      </section>
+
+      <!-- Код для игры -->
+      <section class="card">
+        <h2>Вход в игру</h2>
+        <p class="hint">Одноразовый код для лаунчера: «Аккаунт» → «У меня аккаунт с сайта».</p>
+        <button class="btn primary" id="getCode" type="button">Получить код</button>
+        <div class="code" id="gameCode" hidden></div>
+        <button class="btn ghost small" id="copyCode" type="button" hidden>Скопировать код</button>
+        <p class="msg" id="codeMsg"></p>
+      </section>
+
+      <!-- Поддержка -->
+      <section class="card wide">
+        <h2>Поддержка</h2>
+        <p class="hint">Опиши проблему — ответим на почту или в Telegram, если укажешь.</p>
+        <label for="supportBody">Сообщение</label>
+        <textarea id="supportBody" maxlength="8000" placeholder="Что случилось? Минимум 10 символов."></textarea>
+        <label for="supportContact">Куда ответить (необязательно)</label>
+        <input id="supportContact" type="text" maxlength="200" placeholder="Почта или @telegram">
+        <button class="btn primary" id="sendSupport" type="button">Отправить</button>
+        <p class="msg" id="supportMsg"></p>
+      </section>
+
+      <!-- Удаление -->
+      <section class="card wide danger">
+        <h2>Удалить аккаунт</h2>
+        <p class="hint">Аккаунт, профиль, сессии и доступ к игре удаляются навсегда. Моды, опубликованные с аккаунта, останутся в каталоге без автора. Отменить нельзя.</p>
+        <label for="deleteConfirm">Напиши УДАЛИТЬ, чтобы подтвердить</label>
+        <input id="deleteConfirm" type="text" placeholder="УДАЛИТЬ" autocomplete="off">
+        <button class="btn primary" id="deleteAccount" type="button">Удалить навсегда</button>
+        <p class="msg" id="deleteMsg"></p>
+      </section>
+
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="session.js"></script>
+<script src="account-common.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const sb = EFE.sb;
+
+  let user = null;
+  let mfaFactorId = '';
+
+  function setMsg(id, text, kind) {
+    const el = $(id);
+    el.textContent = text || '';
+    el.className = 'msg' + (kind ? ' ' + kind : '');
+  }
+
+  function setAvatar(url, name) {
+    const box = $('avatarPreview');
+    box.innerHTML = '';
+    if (url) {
+      const img = document.createElement('img');
+      img.src = url;
+      img.alt = '';
+      img.referrerPolicy = 'no-referrer';
+      box.appendChild(img);
+    } else {
+      box.textContent = (name || '?').trim().charAt(0).toUpperCase() || '?';
+    }
+  }
+
+  async function loadProfile() {
+    const meta = user.user_metadata || {};
+    let nick = meta.display_name || meta.full_name || meta.user_name || '';
+
+    // Ник игры — источник истины, если он уже есть.
+    try {
+      const { data: p } = await sb.from('game_profiles').select('nick').eq('user_id', user.id).maybeSingle();
+      if (p && p.nick) nick = p.nick;
+    } catch (e) { /* профиля может не быть */ }
+
+    $('nick').value = nick;
+    $('whoName').textContent = nick || user.email || 'Игрок';
+    $('whoEmail').textContent = (user.email || '') + (meta.launcher ? ' · аккаунт лаунчера' : '');
+    setAvatar(meta.avatar_url || '', nick);
+  }
+
+  // ---------------------------------------------------------------- профиль
+  $('saveProfile').onclick = async function () {
+    const nick = $('nick').value.trim();
+    // 2–24: игра не пустит в лобби с ником короче двух символов.
+    if (nick.length < 2 || nick.length > 24) {
+      setMsg('profileMsg', 'Ник — от 2 до 24 символов.');
+      return;
+    }
+
+    const btn = this;
+    btn.disabled = true;
+    setMsg('profileMsg', 'Сохраняю…');
+
+    try {
+      const r = await sb.rpc('site_set_nick', { p_nick: nick });
+      if (r.error || !r.data || !r.data.ok) {
+        throw new Error((r.error && r.error.message) || (r.data && r.data.error) || 'не удалось сохранить ник');
+      }
+
+      let avatar = EFE.avatarUrl(user);
+      const file = $('avatarFile').files[0];
+      if (file) {
+        if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error('аватар — только PNG, JPG или WebP');
+        if (file.size > 2 * 1024 * 1024) throw new Error('аватар больше 2 МБ');
+
+        const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+        const path = user.id + '/avatar-' + Date.now() + '.' + ext;
+        const up = await sb.storage.from('avatars').upload(path, file, { contentType: file.type, upsert: true });
+        if (up.error) throw new Error('аватар: ' + up.error.message);
+
+        const pub = sb.storage.from('avatars').getPublicUrl(path);
+        avatar = pub.data.publicUrl;
+      }
+
+      const upd = await sb.auth.updateUser({ data: { display_name: nick, avatar_url: avatar } });
+      if (upd.error) throw new Error('профиль: ' + upd.error.message);
+      user = upd.data.user;
+
+      $('whoName').textContent = nick;
+      setAvatar(avatar, nick);
+      $('avatarFile').value = '';
+      setMsg('profileMsg', 'Сохранено.', 'ok');
+    } catch (e) {
+      setMsg('profileMsg', e.message || String(e));
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  // ---------------------------------------------------------------- пароль
+  $('savePass').onclick = async function () {
+    const p1 = $('newPass').value;
+    const p2 = $('newPass2').value;
+    if (p1.length < 8) { setMsg('passMsg', 'Пароль — не короче 8 символов.'); return; }
+    if (p1 !== p2) { setMsg('passMsg', 'Пароли не совпадают.'); return; }
+
+    const btn = this;
+    btn.disabled = true;
+    setMsg('passMsg', 'Меняю…');
+
+    try {
+      // 1. Пароль Supabase Auth — вход на сайт.
+      const upd = await sb.auth.updateUser({ password: p1 });
+      if (upd.error) throw new Error(upd.error.message);
+
+      // 2. Пароль лаунчера (PBKDF2 в launcher_credentials). Без этого
+      //    старый пароль продолжал бы работать в лаунчере.
+      let launcherNote = '';
+      try {
+        const token = await EFE.gameToken();
+        const r = await EFE.efeAuth({ action: 'set_password', token: token, password: p1 });
+        if (!r || !r.ok) launcherNote = (r && r.error) || 'ошибка';
+      } catch (e) {
+        launcherNote = e.message || String(e);
+      }
+
+      $('newPass').value = '';
+      $('newPass2').value = '';
+      if (launcherNote) {
+        setMsg('passMsg', 'Пароль на сайте изменён. Лаунчер не обновился: ' + launcherNote, 'warn');
+      } else {
+        setMsg('passMsg', 'Пароль изменён. Он действует и на сайте, и в лаунчере.', 'ok');
+      }
+    } catch (e) {
+      setMsg('passMsg', e.message || String(e));
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  // ---------------------------------------------------------------- 2FA
+  async function refreshMfa() {
+    $('mfaEnroll').hidden = true;
+    $('mfaStart').hidden = false;
+    $('mfaDisable').hidden = true;
+
+    const { data, error } = await sb.auth.mfa.listFactors();
+    if (error) {
+      $('mfaState').textContent = 'Не удалось проверить 2FA: ' + error.message;
+      return;
+    }
+
+    const all = (data && data.all) || [];
+    const verified = all.filter((f) => f.factor_type === 'totp' && f.status === 'verified');
+    const unverified = all.filter((f) => f.factor_type === 'totp' && f.status === 'unverified');
+
+    // Брошенные попытки включения не должны мешать следующей.
+    for (const f of unverified) {
+      try { await sb.auth.mfa.unenroll({ factorId: f.id }); } catch (e) {}
+    }
+
+    if (verified.length) {
+      $('mfaState').innerHTML = '<span class="badge ok">включена</span>'
+        + '<div class="hint" style="margin-top:8px">При входе после пароля попросим код из приложения.</div>';
+      $('mfaStart').hidden = true;
+      $('mfaDisable').hidden = false;
+    } else {
+      $('mfaState').innerHTML = '<span class="badge">выключена</span>'
+        + '<div class="hint" style="margin-top:8px">Пока защита только паролем.</div>';
+    }
+  }
+
+  $('mfaStart').onclick = async function () {
+    setMsg('mfaMsg', 'Готовлю ключ…');
+    const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'TITEL' });
+    if (error) {
+      setMsg('mfaMsg', '2FA недоступна: ' + error.message
+        + '. Проверь, что MFA включена в Supabase → Authentication → Providers.');
+      return;
+    }
+
+    mfaFactorId = data.id;
+    $('mfaQr').innerHTML = '';
+    const img = document.createElement('img');
+    img.src = data.totp.qr_code;
+    img.alt = 'QR для 2FA';
+    $('mfaQr').appendChild(img);
+    $('mfaSecret').textContent = data.totp.secret;
+    $('mfaEnroll').hidden = false;
+    $('mfaStart').hidden = true;
+    $('mfaCode').focus();
+    setMsg('mfaMsg', '');
+  };
+
+  $('mfaVerify').onclick = async function () {
+    const code = $('mfaCode').value.replace(/\D/g, '');
+    if (code.length !== 6) { setMsg('mfaMsg', 'Нужен код из 6 цифр.'); return; }
+
+    const btn = this;
+    btn.disabled = true;
+    setMsg('mfaMsg', 'Проверяю код…');
+
+    try {
+      const ch = await sb.auth.mfa.challenge({ factorId: mfaFactorId });
+      if (ch.error) throw new Error(ch.error.message);
+
+      const v = await sb.auth.mfa.verify({
+        factorId: mfaFactorId,
+        challengeId: ch.data.id,
+        code: code,
+      });
+      if (v.error) throw new Error(v.error.message);
+
+      $('mfaCode').value = '';
+      await refreshMfa();
+      setMsg('mfaMsg', '2FA включена. Теперь при входе нужен код из приложения.', 'ok');
+    } catch (e) {
+      setMsg('mfaMsg', 'Не принято: ' + (e.message || e));
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  $('mfaDisable').onclick = async function () {
+    if (!confirm('Отключить двухфакторную аутентификацию?')) return;
+    const { data } = await sb.auth.mfa.listFactors();
+    const f = ((data && data.all) || []).find((x) => x.factor_type === 'totp' && x.status === 'verified');
+    if (!f) { await refreshMfa(); return; }
+
+    const r = await sb.auth.mfa.unenroll({ factorId: f.id });
+    if (r.error) { setMsg('mfaMsg', 'Не удалось отключить: ' + r.error.message); return; }
+    await refreshMfa();
+    setMsg('mfaMsg', '2FA отключена.', 'ok');
+  };
+
+  // ---------------------------------------------------------------- код для игры
+  let codeValue = '';
+
+  $('getCode').onclick = async function () {
+    const btn = this;
+    btn.disabled = true;
+    setMsg('codeMsg', 'Получаю код…');
+    try {
+      const { data, error } = await sb.rpc('create_game_code');
+      if (error || !data || !data.ok) {
+        throw new Error((error && error.message) || (data && data.error) || 'не удалось получить код');
+      }
+      codeValue = data.code;
+      $('gameCode').textContent = data.code.slice(0, 4) + '-' + data.code.slice(4);
+      $('gameCode').hidden = false;
+      $('copyCode').hidden = false;
+      setMsg('codeMsg', 'Код одноразовый и живёт 15 минут.', 'ok');
+    } catch (e) {
+      setMsg('codeMsg', e.message || String(e));
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  $('copyCode').onclick = async function () {
+    try {
+      await navigator.clipboard.writeText(codeValue);
+      setMsg('codeMsg', 'Код скопирован.', 'ok');
+    } catch (e) {
+      const r = document.createRange();
+      r.selectNodeContents($('gameCode'));
+      const s = window.getSelection();
+      s.removeAllRanges();
+      s.addRange(r);
+      setMsg('codeMsg', 'Нажми Ctrl+C, чтобы скопировать.');
+    }
+  };
+
+  // ---------------------------------------------------------------- поддержка
+  $('sendSupport').onclick = async function () {
+    const body = $('supportBody').value.trim();
+    if (body.length < 10) { setMsg('supportMsg', 'Опиши подробнее: минимум 10 символов.'); return; }
+    if (body.length > 8000) { setMsg('supportMsg', 'Слишком длинно (максимум 8000).'); return; }
+
+    const contact = ($('supportContact').value.trim() || user.email || '').slice(0, 200);
+    const reportId = 'site-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+
+    const btn = this;
+    btn.disabled = true;
+    setMsg('supportMsg', 'Отправляю…');
+
+    const { error } = await sb.from('feedback').insert({
+      report_id: reportId,
+      kind: 'Поддержка',
+      body: body,
+      contact: contact,
+      launcher: 'Сайт',
+      machine: (navigator.userAgent || '').slice(0, 120),
+    });
+
+    btn.disabled = false;
+    if (error) {
+      setMsg('supportMsg', 'Не отправилось: ' + error.message);
+      return;
+    }
+    $('supportBody').value = '';
+    setMsg('supportMsg', 'Отправлено. Спасибо!', 'ok');
+  };
+
+  // ---------------------------------------------------------------- удаление
+  $('deleteAccount').onclick = async function () {
+    if ($('deleteConfirm').value.trim().toUpperCase() !== 'УДАЛИТЬ') {
+      setMsg('deleteMsg', 'Напиши УДАЛИТЬ заглавными буквами.');
+      return;
+    }
+    if (!confirm('Удалить аккаунт навсегда? Это необратимо.')) return;
+
+    const btn = this;
+    btn.disabled = true;
+    setMsg('deleteMsg', 'Удаляю…');
+
+    try {
+      // efe-auth удаляет launcher_credentials и пользователя auth.users
+      // по одноразовому игровому токену.
+      const token = await EFE.gameToken();
+      const r = await EFE.efeAuth({ action: 'delete', token: token });
+      if (!r || !r.ok) throw new Error((r && r.error) || 'сервер не подтвердил удаление');
+
+      try { await sb.auth.signOut(); } catch (e) {}
+      location.replace('index.html');
+    } catch (e) {
+      setMsg('deleteMsg', 'Не удалось удалить: ' + (e.message || e));
+      btn.disabled = false;
+    }
+  };
+
+  // ---------------------------------------------------------------- старт
+  $('logout').onclick = async function (ev) {
+    ev.preventDefault();
+    try { await sb.auth.signOut(); } catch (e) {}
+    location.replace('index.html');
+  };
+
+  sb.auth.onAuthStateChange(function (event, session) {
+    if (session && session.user) user = session.user;
+  });
+
+  (async function boot() {
+    const ctx = await EFE.requireUser();
+    if (!ctx) return;
+    user = ctx.user;
+    $('gate').hidden = true;
+    $('app').hidden = false;
+    await loadProfile();
+    await refreshMfa();
+  })();
+</script>
+</body>
+</html>

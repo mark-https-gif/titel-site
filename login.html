@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Шлюз: без пройденной проверки Cloudflare страница сразу уходит на gate.html. -->
+<script src="gate.js"></script>
 <title>Вход в игру — TITEL</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#06060a">
@@ -197,6 +199,14 @@
   // Сессия живёт 7 дней без захода: дольше — слетает, токены стираются.
   efeSession.init(sb);
 
+  // Куда вернуть после входа: account.html, mods.html. Только локальные
+  // страницы — внешние адреса не принимаем, иначе это открытый редирект.
+  function safeNext(raw) {
+    const s = String(raw || '');
+    return /^[a-z0-9_-]+\.html$/i.test(s) ? s : '';
+  }
+  const NEXT = safeNext(new URLSearchParams(location.search).get('next'));
+
   // Cloudflare Turnstile: почтовый вход защищён капчей (она включена в Supabase).
   const TURNSTILE_SITE_KEY = '0x4AAAAAAGXOxDmuHpgacwlH';
   let turnstileWidget = null;
@@ -222,12 +232,14 @@
   // Флаг в localStorage говорит index.html вернуть игрока сюда.
   function oauth(provider) {
     localStorage.setItem('efe_game_login', '1');
+    if (NEXT) localStorage.setItem('efe_next', NEXT);
     sb.auth.signInWithOAuth({
       provider: provider,
       options: { redirectTo: location.origin + location.pathname.replace(/login\.html$/, '') }
     }).then(({ error }) => {
       if (error) {
         localStorage.removeItem('efe_game_login');
+        localStorage.removeItem('efe_next');
         setMsg('auth-msg', 'Ошибка входа: ' + error.message);
       }
     });
@@ -449,6 +461,11 @@
 
   function render(session) {
     const user = session && session.user;
+    // Пришли за настройками аккаунта или публикацией — возвращаем туда.
+    if (user && NEXT) {
+      location.replace(NEXT);
+      return;
+    }
     if (!user) {
       show('auth');
       $('who').textContent = '';
