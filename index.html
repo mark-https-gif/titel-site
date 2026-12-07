@@ -543,6 +543,7 @@
       <a href="#shots">Кадры</a>
       <a href="#arcade">Аркада</a>
       <a href="#download">Скачать</a>
+      <a href="linux.html">Linux</a>
       <a href="#req">Требования</a>
       <a href="#sdk">EFE SDK</a>
       <a href="news.html">Новости</a>
@@ -557,7 +558,7 @@
   <div class="hero wrap">
     <div class="glow"></div>
     <img class="logo" src="titel.png?v=5" alt="TITEL">
-    <div class="pill-demo"><b></b>Демо уже доступно · Windows</div>
+    <div class="pill-demo"><b></b>Демо уже доступно · Windows и Android</div>
     <div class="kicker">Психологический хоррор · 5 дней</div>
     <h1>ESCAPE FROM <span>ERIC</span></h1>
     <p class="lead">
@@ -570,7 +571,7 @@
       <a class="btn" href="https://boosty.to/escapefromeric">Поддержать</a>
     </div>
     <div class="meta">
-      <span>PC · Windows</span>
+      <span>PC · Windows · Android</span>
       <span>Сайт и моды</span>
       <span>Одиночная и сеть</span>
       <span>IL2CPP</span>
@@ -583,15 +584,17 @@
       <div class="h3">Сначала демо. Лаунчеры с полной версией выйдут к релизу.</div>
       <div class="dl">
         <div class="dl-card demo">
-          <span class="dl-tag">Демо · Windows</span>
+          <span class="dl-tag">Демо · Windows и Android</span>
           <h3>Escape From Eric — демо</h3>
           <p>
             Первые дни в доме Эрика: две поимки, три замка и всё, что успеешь
             понять о нём до конца демо. Бесплатно, без установки лаунчера.
           </p>
-          <div class="dl-size">2.0 demo · Windows 10/11 · ~246 МБ</div>
+          <div class="dl-size">Windows 10/11 · архив ~246 МБ &nbsp;·&nbsp; Android 8.0+ · APK ~152 МБ (ARM64) &nbsp;·&nbsp; Linux · лаунчер + архив</div>
           <div class="btn-line">
-            <button class="btn primary" type="button" data-dl-gate="demo">Скачать демо</button>
+            <button class="btn primary" type="button" data-dl-gate="demo">Скачать для Windows</button>
+            <button class="btn primary" type="button" data-dl-gate="demo-android">Скачать для Android</button>
+            <a class="btn" href="linux.html">Скачать для Linux</a>
             <a class="btn" href="https://github.com/mark-https-gif/escape-from-eric-releases/releases/tag/v2.0-demo" target="_blank" rel="noopener">Релиз на GitHub</a>
           </div>
         </div>
@@ -625,7 +628,7 @@
         </div>
       </div>
       <div class="dl-note">
-        Демо уже доступно — качается напрямую с GitHub. Полная версия — к релизу;
+        Демо уже доступно — Windows и Android, качается напрямую с GitHub. Полная версия — к релизу;
         ссылки появятся здесь же, без зеркал и ожидания — следи за
         <a href="https://t.me/titel_official" class="cookie-link">Telegram TITEL</a>.
       </div>
@@ -1479,10 +1482,12 @@
   // показываем, что файл ещё не выложен.
   var EFE_DL = {
     demo: 'https://github.com/mark-https-gif/escape-from-eric-releases/releases/download/v2.0-demo/EscapeFromEric-2.0-demo-Windows.zip',
+    'demo-android': 'https://github.com/mark-https-gif/escape-from-eric-releases/releases/download/v2.0-demo/EscapeFromEric-2.0-demo-Android.apk',
     pc: 'downloads/EfeLauncherPC.exe'
   };
   var EFE_DL_NAMES = {
-    demo: 'Escape From Eric · демо',
+    demo: 'Escape From Eric · демо · Windows',
+    'demo-android': 'Escape From Eric · демо · Android',
     pc: 'Escape From Eric · Windows'
   };
 

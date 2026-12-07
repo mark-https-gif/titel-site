@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Шлюз: без пройденной проверки Cloudflare страница сразу уходит на gate.html. -->
+<script src="gate.js"></script>
+<title>Escape From Eric на Linux — TITEL</title>
+<meta name="description" content="Демо Escape From Eric для Linux: лаунчер в одном файле AppImage или архив с игрой EFE.x86-64. Требования, запуск, устранение неполадок.">
+<meta name="theme-color" content="#06060a">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+  :root { --bg:#06060a; --panel:#0d0d13; --line:#1c1c26; --line-2:#2a2a36; --text:#e7e7ee; --muted:#8b8b98; --dim:#5c5c68; --blood:#b3151b; --blood-2:#e03535; --ok:#3fae63; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; background:var(--bg); color:var(--text); }
+  body { font-family:"Segoe UI", Roboto, Arial, sans-serif; line-height:1.65; -webkit-font-smoothing:antialiased; }
+  body::after { content:""; position:fixed; inset:0; z-index:2; pointer-events:none; opacity:.5;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/><feColorMatrix type='saturate' values='0'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='.28'/></svg>"); }
+  a { color:inherit; text-decoration:none; }
+  code, pre { font-family:Consolas, "DejaVu Sans Mono", monospace; }
+  header { position:sticky; top:0; z-index:40; background:rgba(6,6,10,.82); backdrop-filter:blur(14px); border-bottom:1px solid var(--line); }
+  header .bar { max-width:1120px; margin:0 auto; padding:14px 22px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.34em; font-size:13px; color:#fff; }
+  .brand i { width:7px; height:7px; background:var(--blood-2); border-radius:50%; box-shadow:0 0 12px var(--blood-2); animation:pulse 2.6s infinite; }
+  @keyframes pulse { 0%,100%{opacity:.35} 50%{opacity:1} }
+  nav a { color:var(--muted); font-size:13.5px; padding:8px 12px; border-radius:8px; transition:.16s; }
+  nav a:hover { color:var(--text); background:rgba(255,255,255,.04); }
+  .wrap { max-width:900px; margin:0 auto; padding:0 22px; position:relative; z-index:3; }
+  h1 { font-size:clamp(24px,4.4vw,38px); letter-spacing:.1em; margin:52px 0 8px; color:#fff; text-shadow:0 0 42px rgba(179,21,27,.3); }
+  h1 span { color:var(--blood-2); }
+  .sub { color:var(--dim); font-size:12px; letter-spacing:.3em; text-transform:uppercase; margin-bottom:30px; }
+  h2 { font-size:19px; letter-spacing:.04em; color:#fff; margin:38px 0 12px; }
+  p { color:var(--muted); font-size:15px; margin:0 0 14px; }
+  p strong { color:var(--text); font-weight:600; }
+  .cards { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:18px 0 8px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:22px; }
+  .card.main { border-color:#4a1a1c; }
+  .card h3 { margin:0 0 8px; font-size:17px; color:#fff; }
+  .tag { display:inline-block; font-size:10.5px; letter-spacing:.2em; text-transform:uppercase; color:var(--blood-2); border:1px solid #3a1414; border-radius:999px; padding:3px 9px; margin-bottom:12px; }
+  .size { color:var(--dim); font-size:12.5px; font-family:Consolas, monospace; margin:10px 0 14px; word-break:break-all; }
+  .btn { display:inline-block; padding:11px 18px; border-radius:9px; border:1px solid var(--line-2); color:var(--text); font-size:14px; background:#12121a; transition:.16s; }
+  .btn:hover { border-color:#3a3a4a; background:#17171f; }
+  .btn.primary { background:linear-gradient(180deg,#c4191f,#8e1015); border-color:#d2232a; color:#fff; font-weight:600; }
+  .btn.primary:hover { background:linear-gradient(180deg,#d41f26,#9c1218); }
+  .row { display:flex; gap:10px; flex-wrap:wrap; }
+  pre { background:#08080d; border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto; color:#cfcfd8; font-size:13.5px; line-height:1.65; margin:12px 0 16px; }
+  pre .c { color:var(--dim); }
+  ol { color:var(--muted); font-size:15px; padding-left:22px; }
+  ol li { margin-bottom:10px; }
+  .note { border-left:3px solid var(--blood); background:#0f0a0b; padding:12px 16px; border-radius:0 10px 10px 0; color:var(--muted); font-size:14px; margin:16px 0; }
+  .note b { color:var(--text); }
+  table { width:100%; border-collapse:collapse; margin:10px 0 18px; font-size:14.5px; }
+  th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--dim); font-weight:500; width:38%; font-size:13px; letter-spacing:.06em; text-transform:uppercase; }
+  td { color:var(--muted); }
+  .back { display:inline-block; margin:34px 0 60px; color:var(--muted); border-bottom:1px dashed #33333f; font-size:14px; }
+  .back:hover { color:var(--text); }
+  footer { border-top:1px solid var(--line); padding:26px 0; color:var(--dim); font-size:13px; }
+  footer .wrap { display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+  @media (max-width:720px) { .cards { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a class="brand" href="index.html"><i></i>TITEL</a>
+    <nav>
+      <a href="index.html">Главная</a>
+      <a href="index.html#download">Скачать</a>
+      <a href="index.html#req">Требования</a>
+      <a href="news.html">Новости</a>
+      <a href="mods.html">Моды</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <h1>LINUX<span>.</span></h1>
+  <div class="sub">Демо Escape From Eric · x86_64 · AppImage или архив</div>
+
+  <p class="lead">
+    Демо выходит на Linux тем же кодом, что и на Windows: сборка IL2CPP, тот же
+    Эрик, те же две поимки. Разница только в упаковке — два способа на выбор.
+  </p>
+
+  <div class="cards">
+    <div class="card main">
+      <span class="tag">Рекомендуем · лаунчер</span>
+      <h3>TITEL Launcher</h3>
+      <p>
+        Маленький скрипт. Скачивает демо, сверяет SHA-256, распаковывает в
+        <code>~/.local/share/TITEL/game</code> и запускает. Обновления — тоже он.
+      </p>
+      <div class="size">bash · x86_64 · ~6 КБ</div>
+      <div class="row">
+        <a class="btn primary" href="https://github.com/mark-https-gif/escape-from-eric-releases/releases/latest/download/TITEL-launcher-linux.sh" download>Скачать лаунчер</a>
+      </div>
+    </div>
+    <div class="card">
+      <span class="tag">Напрямую</span>
+      <h3>Архив с игрой</h3>
+      <p>
+        Без лаунчера: распаковал, дал право на запуск, играешь. Исполняемый файл
+        называется <code>EFE.x86-64</code>.
+      </p>
+      <div class="size">tar.gz · x86_64 · <span id="linux-size">~250 МБ</span></div>
+      <div class="row">
+        <a class="btn" href="https://github.com/mark-https-gif/escape-from-eric-releases/releases/latest/download/EscapeFromEric-2.0-demo-Linux.tar.gz" download>Скачать архив</a>
+        <a class="btn" href="https://github.com/mark-https-gif/escape-from-eric-releases/releases/latest/download/SHA256SUMS" target="_blank" rel="noopener">Контрольные суммы</a>
+      </div>
+    </div>
+  </div>
+
+  <h2>Как запустить лаунчер</h2>
+  <ol>
+    <li>Скачай <code>TITEL-launcher-linux.sh</code> (можно прямо из терминала):</li>
+  </ol>
+<pre>curl -fLO https://github.com/mark-https-gif/escape-from-eric-releases/releases/latest/download/TITEL-launcher-linux.sh
+chmod +x TITEL-launcher-linux.sh
+./TITEL-launcher-linux.sh</pre>
+  <p>
+    Лаунчер спросит, качать ли демо (~250 МБ), покажет прогресс и запустит игру.
+    Файлы игры он держит в <code>~/.local/share/TITEL/game</code> — там же
+    контрольная сумма, по ней видно, нужна ли перекачка. Если окно не нужно,
+    есть графические диалоги (zenity/kdialog) — иначе всё в терминале.
+  </p>
+
+  <div class="note">
+    <b>AppImage появится позже:</b> он собирается только на Linux-машине
+    (нужен squashfs), а сейчас под рукой только Windows. Скрипт делает ровно то
+    же самое и работает на любом дистрибутиве без FUSE и libfuse2.
+  </div>
+
+  <h2>Как запустить без лаунчера</h2>
+<pre>tar -xzf EscapeFromEric-2.0-demo-Linux.tar.gz
+chmod +x EFE.x86-64
+./EFE.x86-64</pre>
+  <p>
+    Папку <code>EFE_Data</code> нужно оставить рядом с файлом и не
+    переименовывать: по её имени игра находит свои данные. Проверить скачанное
+    можно так:
+  </p>
+<pre>sha256sum -c SHA256SUMS</pre>
+
+  <h2>Требования</h2>
+  <table>
+    <tr><th>ОС</th><td>Linux 64-bit: Ubuntu 20.04+, Debian 11+, Fedora 35+</td></tr>
+    <tr><th>Процессор</th><td>x86_64, 4 ядра</td></tr>
+    <tr><th>Память</th><td>8 ГБ ОЗУ</td></tr>
+    <tr><th>Видео</th><td>GTX 750 Ti / Intel HD 630 · 2 ГБ, OpenGL 4.5 или Vulkan</td></tr>
+    <tr><th>Диск</th><td>1 ГБ (архив и распакованная игра)</td></tr>
+    <tr><th>Звук</th><td>PulseAudio или PipeWire</td></tr>
+  </table>
+  <p>
+    Драйверы — из репозитория дистрибутива. Для NVIDIA нужен проприетарный
+    драйвер; на свободном Nouveau игра запустится, но медленно.
+  </p>
+
+  <h2>Если не запускается</h2>
+  <table>
+    <tr><th>«Отказано в доступе»</th><td>Нет права на запуск: <code>chmod +x EFE.x86-64</code> (или так же для лаунчера).</td></tr>
+    <tr><th>Лаунчер не стартует</th><td>Проверь: <code>bash TITEL-launcher-linux.sh</code> так видно ошибку; нужны curl (или wget), tar, sha256sum.</td></tr>
+    <tr><th>Чёрный экран / нет окна</th><td>Проверь драйвер: <code>glxinfo -B</code> должен показать OpenGL 4.5 и выше.</td></tr>
+    <tr><th>Нет звука</th><td>Проверь <code>pactl info</code>; в игре звук включается в настройках.</td></tr>
+    <tr><th>Подробная причина</th><td>Лог Unity: <code>~/.config/unity3d/DILOR/Escape From Eric/Player.log</code></td></tr>
+  </table>
+
+  <h2>Как удалить</h2>
+<pre>rm -rf ~/.local/share/TITEL
+rm -f TITEL-launcher-linux.sh</pre>
+
+  <div class="note">
+    <b>Это демо.</b> Полная версия выйдет одновременно на Windows и Linux.
+    Моды, аккаунт и настройки профиля — на сайте, они общие для всех платформ.
+  </div>
+
+  <a class="back" href="index.html">← На главную</a>
+</div>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026 TITEL. Escape From Eric.</div>
+    <div><a href="license.html">Лицензия</a> · <a href="privacy.html">Приватность</a></div>
+  </div>
+</footer>
+</body>
+</html>
