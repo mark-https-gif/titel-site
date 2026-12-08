@@ -106,13 +106,8 @@
       <!-- Поддержка -->
       <section class="card wide">
         <h2>Поддержка</h2>
-        <p class="hint">Опиши проблему — ответим на почту или в Telegram, если укажешь.</p>
-        <label for="supportBody">Сообщение</label>
-        <textarea id="supportBody" maxlength="8000" placeholder="Что случилось? Минимум 10 символов."></textarea>
-        <label for="supportContact">Куда ответить (необязательно)</label>
-        <input id="supportContact" type="text" maxlength="200" placeholder="Почта или @telegram">
-        <button class="btn primary" id="sendSupport" type="button">Отправить</button>
-        <p class="msg" id="supportMsg"></p>
+        <p class="hint">Форма поддержки теперь на главной странице — там же контакты. Вход не нужен.</p>
+        <a class="btn primary" href="index.html#support">Открыть форму поддержки</a>
       </section>
 
       <!-- Удаление -->
@@ -396,37 +391,6 @@
       s.addRange(r);
       setMsg('codeMsg', 'Нажми Ctrl+C, чтобы скопировать.');
     }
-  };
-
-  // ---------------------------------------------------------------- поддержка
-  $('sendSupport').onclick = async function () {
-    const body = $('supportBody').value.trim();
-    if (body.length < 10) { setMsg('supportMsg', 'Опиши подробнее: минимум 10 символов.'); return; }
-    if (body.length > 8000) { setMsg('supportMsg', 'Слишком длинно (максимум 8000).'); return; }
-
-    const contact = ($('supportContact').value.trim() || user.email || '').slice(0, 200);
-    const reportId = 'site-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
-
-    const btn = this;
-    btn.disabled = true;
-    setMsg('supportMsg', 'Отправляю…');
-
-    const { error } = await sb.from('feedback').insert({
-      report_id: reportId,
-      kind: 'Поддержка',
-      body: body,
-      contact: contact,
-      launcher: 'Сайт',
-      machine: (navigator.userAgent || '').slice(0, 120),
-    });
-
-    btn.disabled = false;
-    if (error) {
-      setMsg('supportMsg', 'Не отправилось: ' + error.message);
-      return;
-    }
-    $('supportBody').value = '';
-    setMsg('supportMsg', 'Отправлено. Спасибо!', 'ok');
   };
 
   // ---------------------------------------------------------------- удаление
