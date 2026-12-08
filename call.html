@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Звонок в TITEL — голосовое меню</title>
+<meta name="description" content="Позвонить в поддержку TITEL прямо с сайта: голосовое меню, обжалование блокировок.">
+<link rel="icon" href="favicon.ico">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root {
+    --bg: #06060a;
+    --panel: #0d0d13;
+    --panel-2: #11111a;
+    --line: #1c1c26;
+    --line-2: #2a2a36;
+    --text: #e7e7ee;
+    --muted: #8b8b98;
+    --dim: #5c5c68;
+    --blood: #b3151b;
+    --blood-2: #e03535;
+    --green: #6cff4f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
+  body {
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 0 20px; }
+
+  header {
+    border-bottom: 1px solid var(--line);
+    background: rgba(6,6,10,.9);
+    position: sticky; top: 0; z-index: 20;
+  }
+  header .bar { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: .34em; font-size: 13px; color: #fff; }
+  .brand i { width: 7px; height: 7px; border-radius: 50%; background: var(--blood-2); box-shadow: 0 0 12px var(--blood-2); }
+  nav { display: flex; gap: 4px; }
+  nav a { color: var(--muted); font-size: 13.5px; padding: 8px 12px; border-radius: 8px; }
+  nav a:hover { color: var(--text); background: rgba(255,255,255,.04); }
+
+  main { padding: 34px 0 64px; }
+  h1 { font-size: clamp(24px, 5vw, 34px); margin: 0 0 6px; letter-spacing: .02em; }
+  h1 span { color: var(--blood-2); }
+  .lead { color: var(--muted); font-size: 14.5px; margin: 0 0 24px; }
+
+  .phone {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 22px;
+    box-shadow: 0 24px 60px -40px #000;
+  }
+
+  .screen {
+    background: var(--panel-2);
+    border: 1px solid var(--line-2);
+    border-radius: 8px;
+    padding: 16px 18px;
+    margin-bottom: 18px;
+  }
+  .status { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+  .status.on { color: var(--green); }
+  .status.wait { color: #ffb347; }
+  .who { font-size: 15px; margin-top: 4px; color: var(--text); }
+  .timer { font-family: Consolas, monospace; font-size: 22px; color: var(--muted); margin-top: 2px; }
+
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    max-width: 320px;
+    margin: 0 auto 18px;
+  }
+  .keypad button {
+    font-family: inherit;
+    font-size: 20px;
+    padding: 16px 0;
+    border-radius: 8px;
+    border: 1px solid var(--line-2);
+    background: rgba(255,255,255,.02);
+    color: var(--text);
+    cursor: pointer;
+    transition: .14s;
+  }
+  .keypad button:hover { border-color: var(--blood-2); background: rgba(224,53,53,.10); }
+  .keypad button:active { transform: translateY(1px); }
+  .keypad button:disabled { opacity: .35; cursor: default; }
+
+  .acts { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .btn {
+    padding: 13px 24px; border-radius: 4px; font-weight: 700; font-size: 14px;
+    letter-spacing: .05em; border: 1px solid var(--line-2);
+    background: rgba(255,255,255,.02); color: var(--text);
+    cursor: pointer; transition: .16s; font-family: inherit;
+  }
+  .btn:hover { border-color: #4a4a58; }
+  .btn.primary {
+    background: linear-gradient(180deg, #c11f24, #8b1014);
+    border-color: var(--blood-2); color: #fff;
+  }
+  .btn.primary:hover { background: linear-gradient(180deg, #d92b2b, #a11418); }
+  .btn:disabled { opacity: .4; cursor: default; }
+
+  .log {
+    margin-top: 18px;
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+    font-size: 13px;
+    color: var(--muted);
+    max-height: 220px;
+    overflow-y: auto;
+  }
+  .log p { margin: 0 0 8px; }
+  .log b { color: var(--dim); font-weight: 600; margin-right: 6px; font-family: Consolas, monospace; }
+
+  .hint {
+    margin-top: 16px;
+    font-size: 12.5px;
+    color: var(--dim);
+  }
+  .hint a { border-bottom: 1px dashed var(--line-2); }
+
+  @media (max-width: 520px) {
+    .phone { padding: 16px; }
+    .keypad { max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="index.html"><i></i>TITEL</a>
+    <nav>
+      <a href="index.html#support">Поддержка</a>
+      <a href="account.html">Аккаунт</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>Звонок в <span>TITEL</span></h1>
+  <p class="lead">
+    Голосовое меню работает прямо в браузере: звонок бесплатный, номер и SIM не нужны.
+    Кнопки на экране или клавиши клавиатуры.
+  </p>
+
+  <div class="phone">
+    <div class="screen" aria-live="polite">
+      <div class="status" id="status">Готов к звонку</div>
+      <div class="who" id="who">Не вошёл в аккаунт</div>
+      <div class="timer" id="timer">00:00</div>
+    </div>
+
+    <div class="keypad" id="keypad">
+      <button type="button" data-key="1" disabled>1</button>
+      <button type="button" data-key="2" disabled>2</button>
+      <button type="button" data-key="3" disabled>3</button>
+      <button type="button" data-key="4" disabled>4</button>
+      <button type="button" data-key="5" disabled>5</button>
+      <button type="button" data-key="6" disabled>6</button>
+      <button type="button" data-key="7" disabled>7</button>
+      <button type="button" data-key="8" disabled>8</button>
+      <button type="button" data-key="9" disabled>9</button>
+      <button type="button" data-key="*" disabled>*</button>
+      <button type="button" data-key="0" disabled>0</button>
+      <button type="button" data-key="#" disabled>#</button>
+    </div>
+
+    <div class="acts">
+      <button class="btn primary" type="button" id="callBtn">Позвонить</button>
+      <button class="btn" type="button" id="hangBtn" disabled>Положить трубку</button>
+      <button class="btn" type="button" id="menuBtn" disabled>Меню</button>
+    </div>
+
+    <div class="log" id="log"></div>
+
+    <p class="hint">
+      Обжалование блокировок доступно только с аккаунта: <a href="index.html#login">войди на сайте</a>
+      и позвони снова. Без входа меню работает, но «2» не сможет найти аккаунт.
+    </p>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="session.js"></script>
+<script>
+  const SUPABASE_URL = 'https://fgzngrvhahgigwnygerq.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_YYOatwvrCGIMRC8SMG9DYw_x9f5FZWj';
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  // ---------------------------------------------------------------- настройки
+  // Записи озвучит нейроголос. Пока файлов нет — говорит браузер (TTS),
+  // поэтому страницу можно слушать уже сейчас. Когда записи будут готовы:
+  // положить mp3 в audio/ и поставить RECORDINGS = true. Имя файла — ключ
+  // из списка LINES (menu.mp3, info.mp3 и т.д.).
+  const RECORDINGS = false;
+  const AUDIO_BASE = 'audio/';
+
+  // 3 секунды тишины — и «соединяем с сотрудником»: два гудка, затем
+  // сообщение, что приём звонков недоступен, и отбой. Сотрудников нет.
+  const SILENCE_MS = 3000;
+  const RING_TONE_MS = 1000;   // длительность гудка
+  const RING_GAP_MS = 3000;    // пауза между гудками
+  const RINGS = 2;
+
+  const LINES = {
+    menu:
+      'Здравствуйте. Это TITEL. Дополнительная информация — один. ' +
+      'Обжалование блокировок — два. Повторить меню можно один раз — звёздочка.',
+    info:
+      'Escape From Eric — психологический хоррор. Демо уже доступно для Windows и Android ' +
+      'и скачивается с сайта бесплатно. Полная версия выйдет позже, следите за новостями ' +
+      'и Телеграм-каналом TITEL.',
+    repeatDenied: 'Меню уже повторяли. Нажмите один, два или звёздочку.',
+    noAccount:
+      'Не удалось получить информацию об аккаунте. Войдите на сайте и позвоните снова.',
+    noBan: 'Активных блокировок нет. Спасибо за звонок.',
+    tooOften:
+      'Заявка на обжалование уже принята за последние сутки. ' +
+      'Ответ придёт на почту вашего аккаунта.',
+    accepted: 'Заявка принята.',
+    appealNumber: 'Номер заявки — ',
+    banUntil: 'Блокировка действует до ',
+    banForever: 'Блокировка бессрочная. ',
+    banReason: 'Причина — ',
+    denied: 'Сервис обжалования сейчас недоступен. Попробуйте позже.',
+    noSuchItem: 'Такой пункт не выбран. Дополнительная информация — один, обжалование — два.',
+    operatorUnavailable: 'Компания сейчас не может принимать звонки. Пожалуйста, позвоните позже.',
+    hangup: 'Спасибо за звонок. До связи.',
+    dialing: 'Набираем номер.',
+    ringing: 'Идёт вызов.',
+    notInCall: 'Сначала нажмите «Позвонить».'
+  };
+
+  // Подписи в журнале звонка: ключ записи → что показать в логе.
+  const LABELS = {
+    menu: 'меню',
+    info: '1',
+    repeatDenied: '*',
+    noAccount: '2',
+    noBan: '2',
+    tooOften: '2',
+    accepted: '2',
+    denied: '2',
+    noSuchItem: 'пункт',
+    operatorUnavailable: 'сотрудник'
+  };
+
+  // ---------------------------------------------------------------- состояние
+  const $ = function (id) { return document.getElementById(id); };
+  const statusEl = $('status');
+  const whoEl = $('who');
+  const timerEl = $('timer');
+  const logEl = $('log');
+  const callBtn = $('callBtn');
+  const hangBtn = $('hangBtn');
+  const menuBtn = $('menuBtn');
+  const keys = [].slice.call(document.querySelectorAll('#keypad button'));
+
+  let inCall = false;
+  let connectedAt = 0;
+  let tick = null;
+  let seq = 0;            // «эпоха» звонка: старые таймеры и озвучка не мешают
+  let speaking = false;
+  let checking = false;
+  let inTransfer = false;
+  let menuRepeats = 0;    // повтор меню разрешён один раз
+  let user = null;
+
+  let silenceTimer = null;
+  let transferTimers = [];
+
+  function say(text, tag) {
+    if (!text) return;
+    var line = document.createElement('p');
+    var t = new Date();
+    var hh = String(t.getHours()).padStart(2, '0');
+    var mm = String(t.getMinutes()).padStart(2, '0');
+    var b = document.createElement('b');
+    b.textContent = hh + ':' + mm;
+    line.appendChild(b);
+    line.appendChild(document.createTextNode((tag ? tag + ': ' : '') + text));
+    logEl.appendChild(line);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function setStatus(text, cls) {
+    statusEl.textContent = text;
+    statusEl.className = 'status' + (cls ? ' ' + cls : '');
+  }
+
+  function setKeys(on) {
+    keys.forEach(function (k) { k.disabled = !on; });
+  }
+
+  // ---------------------------------------------------------------- голос
+  let ruVoice = null;
+  function pickVoice() {
+    if (!('speechSynthesis' in window)) return;
+    var list = window.speechSynthesis.getVoices() || [];
+    for (var i = 0; i < list.length; i++) {
+      var l = (list[i].lang || '').toLowerCase();
+      if (l.indexOf('ru') === 0) { ruVoice = list[i]; return; }
+    }
+  }
+  if ('speechSynthesis' in window) {
+    pickVoice();
+    window.speechSynthesis.onvoiceschanged = pickVoice;
+  }
+
+  // Озвучить строку по ключу. Если записи включены — сначала mp3,
+  // при ошибке падаем обратно на TTS, чтобы страница не молчала.
+  function speakKey(key, tag) {
+    var text = LINES[key] || '';
+    say(text, tag || LABELS[key] || key);
+    if (RECORDINGS) {
+      return new Promise(function (resolve) {
+        var a = new Audio(AUDIO_BASE + key + '.mp3');
+        var done = false;
+        function fin(ok) {
+          if (done) return;
+          done = true;
+          if (!ok) tts(text).then(resolve);
+          else resolve();
+        }
+        a.onended = function () { fin(true); };
+        a.onerror = function () { fin(false); };
+        a.play().catch(function () { fin(false); });
+        setTimeout(function () { fin(true); }, 30000);
+      });
+    }
+    return tts(text);
+  }
+
+  function tts(text) {
+    return new Promise(function (resolve) {
+      if (!('speechSynthesis' in window)) { resolve(); return; }
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ru-RU';
+      if (ruVoice) u.voice = ruVoice;
+      u.rate = 1.0;
+      u.pitch = 1.0;
+      var done = false;
+      function fin() { if (done) return; done = true; resolve(); }
+      u.onend = fin;
+      u.onerror = fin;
+      // Страховка от браузеров, которые забывают onend.
+      setTimeout(fin, Math.min(40000, 2500 + text.length * 90));
+      window.speechSynthesis.speak(u);
+    });
+  }
+
+  function stopVoice() {
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+  }
+
+  // ---------------------------------------------------------------- таймер
+  function tickTimer() {
+    var s = Math.floor((Date.now() - connectedAt) / 1000);
+    timerEl.textContent =
+      String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  function clearSilence() {
+    if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
+  }
+
+  function clearTransfer() {
+    transferTimers.forEach(function (t) { clearTimeout(t); });
+    transferTimers = [];
+    inTransfer = false;
+    stopRingback();
+  }
+
+  function armSilence() {
+    clearSilence();
+    if (!inCall || inTransfer) return;
+    var my = seq;
+    silenceTimer = setTimeout(function () {
+      if (!inCall || seq !== my || inTransfer) return;
+      startTransfer();
+    }, SILENCE_MS);
+  }
+
+  // ---------------------------------------------------------------- звонок
+  function startCall() {
+    if (inCall) return;
+    seq++;
+    var my = seq;
+    inCall = true;
+    speaking = false;
+    checking = false;
+    inTransfer = false;
+    menuRepeats = 0;
+    connectedAt = 0;
+    logEl.innerHTML = '';
+    timerEl.textContent = '00:00';
+    callBtn.disabled = true;
+    hangBtn.disabled = false;
+    menuBtn.disabled = true;
+    setKeys(false);
+    setStatus('Соединение…');
+
+    say(LINES.dialing);
+    setTimeout(function () {
+      if (!inCall || seq !== my) return;
+      setStatus('Вызов…');
+      say(LINES.ringing);
+      setTimeout(function () {
+        if (!inCall || seq !== my) return;
+        connectedAt = Date.now();
+        setStatus('На линии', 'on');
+        tick = setInterval(tickTimer, 500);
+        setKeys(true);
+        menuBtn.disabled = false;
+        playMenu();
+      }, 1500);
+    }, 1200);
+  }
+
+  function hangup(silent) {
+    if (!inCall) return;
+    seq++;
+    inCall = false;
+    speaking = false;
+    checking = false;
+    inTransfer = false;
+    clearSilence();
+    clearTransfer();
+    stopVoice();
+    if (tick) { clearInterval(tick); tick = null; }
+    setKeys(false);
+    callBtn.disabled = false;
+    hangBtn.disabled = true;
+    menuBtn.disabled = true;
+    setStatus('Звонок завершён');
+    if (!silent) say(LINES.hangup);
+  }
+
+  // ---------------------------------------------------------------- меню
+  function playMenu() {
+    if (!inCall) return;
+    clearSilence();
+    clearTransfer();
+    speaking = true;
+    var my = seq;
+    speakKey('menu').then(function () {
+      if (!inCall || seq !== my) return;
+      speaking = false;
+      armSilence();
+    });
+  }
+
+  function repeatMenu() {
+    // Меню короткое, запоминается легко: повтор разрешён один раз.
+    if (menuRepeats >= 1) {
+      clearSilence();
+      speaking = true;
+      speakKey('repeatDenied').then(function () {
+        speaking = false;
+        armSilence();
+      });
+      return;
+    }
+    menuRepeats++;
+    playMenu();
+  }
+
+  // ---------------------------------------------------------------- гудки
+  let audioCtx = null;
+  let ringOsc = null;
+  let ringGain = null;
+
+  function ringStart() {
+    try {
+      if (!audioCtx) {
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      ringOsc = audioCtx.createOscillator();
+      ringGain = audioCtx.createGain();
+      // Российский зуммер: 425 Гц, уровень — не громко, но слышно.
+      ringOsc.type = 'sine';
+      ringOsc.frequency.value = 425;
+      ringGain.gain.value = 0.08;
+      ringOsc.connect(ringGain);
+      ringGain.connect(audioCtx.destination);
+      ringOsc.start();
+    } catch (e) {}
+  }
+
+  function stopRingback() {
+    try {
+      if (ringOsc) { ringOsc.stop(); ringOsc.disconnect(); }
+      if (ringGain) { ringGain.disconnect(); }
+    } catch (e) {}
+    ringOsc = null;
+    ringGain = null;
+  }
+
+  // Два гудка, затем «компания не может принимать звонки» и отбой.
+  function startTransfer() {
+    if (!inCall || inTransfer) return;
+    clearSilence();
+    inTransfer = true;
+    var my = seq;
+    setStatus('Соединяем с сотрудником…', 'wait');
+    say('Тишина 3 секунды — соединяем с сотрудником.');
+
+    var step = 0;
+    function nextRing() {
+      if (!inCall || seq !== my || !inTransfer) return;
+      if (step >= RINGS) {
+        stopRingback();
+        setTimeout(function () {
+          if (!inCall || seq !== my || !inTransfer) return;
+          setStatus('Приём звонков недоступен', 'wait');
+          speaking = true;
+          speakKey('operatorUnavailable').then(function () {
+            speaking = false;
+            if (!inCall || seq !== my) return;
+            setTimeout(function () { hangup(true); }, 900);
+          });
+        }, 500);
+        return;
+      }
+      step++;
+      ringStart();
+      transferTimers.push(setTimeout(function () {
+        stopRingback();
+        if (!inCall || seq !== my || !inTransfer) return;
+        transferTimers.push(setTimeout(nextRing, RING_GAP_MS));
+      }, RING_TONE_MS));
+    }
+    nextRing();
+  }
+
+  // ---------------------------------------------------------------- клавиши
+  function press(key) {
+    if (!inCall) { say(LINES.notInCall); return; }
+    if (!connectedAt) return;
+
+    if (checking) return;
+
+    // Во время гудков и сообщения любой ввод возвращает в меню.
+    if (inTransfer) {
+      clearTransfer();
+      stopVoice();
+      setStatus('На линии', 'on');
+      playMenu();
+      return;
+    }
+
+    if (key === '*') { stopVoice(); repeatMenu(); return; }
+    if (key === '1' || key === '2') {
+      stopVoice();
+      clearSilence();
+      speaking = false;
+    }
+    if (speaking && key !== '1' && key !== '2') return;
+
+    if (key === '1') {
+      speaking = true;
+      var my1 = seq;
+      speakKey('info').then(function () {
+        if (!inCall || seq !== my1) return;
+        speaking = false;
+        armSilence();
+      });
+      return;
+    }
+
+    if (key === '2') {
+      checking = true;
+      say('Проверяю аккаунт…', '2');
+      checkAccountAndAppeal();
+      return;
+    }
+
+    speaking = true;
+    speakKey('noSuchItem').then(function () {
+      speaking = false;
+      armSilence();
+    });
+  }
+
+  async function checkAccountAndAppeal() {
+    var my = seq;
+    setStatus('Проверяю аккаунт…', 'wait');
+
+    let session = null;
+    try {
+      var r = await sb.auth.getSession();
+      session = r && r.data && r.data.session;
+    } catch (e) {}
+
+    if (!inCall || seq !== my) { checking = false; return; }
+
+    if (!session || !session.user) {
+      await finishAppeal('noAccount');
+      return;
+    }
+
+    let res = null;
+    try {
+      var rpc = await sb.rpc('phone_appeal');
+      if (rpc && rpc.error) {
+        say('Ошибка сервера: ' + rpc.error.message, '2');
+        await finishAppeal('denied');
+        return;
+      }
+      res = rpc && rpc.data;
+    } catch (e) {
+      await finishAppeal('denied');
+      return;
+    }
+
+    if (!inCall || seq !== my) { checking = false; return; }
+
+    var code = res && res.code;
+
+    if (code === 'accepted') {
+      // Номер заявки и срок — данные, их не записать заранее. В журнале
+      // показываем полностью, в трубку при включённых записях говорим
+      // общую фразу «заявка принята» (accepted.mp3), иначе — синтез.
+      var detail = LINES.appealNumber + res.appeal + '. ';
+      if (res.until) detail += LINES.banUntil + formatDate(res.until) + '. ';
+      else detail += LINES.banForever;
+      if (res.reason) detail += LINES.banReason + res.reason + '. ';
+      detail += 'Ответ придёт на почту аккаунта.';
+      say(detail, '2');
+      setStatus('На линии', 'on');
+      if (RECORDINGS) await speakKey('accepted', '2');
+      else await tts(LINES.accepted + ' ' + detail);
+      checking = false;
+      armSilence();
+      return;
+    }
+
+    if (code === 'no_ban') { await finishAppeal('noBan'); return; }
+    if (code === 'too_often') { await finishAppeal('tooOften'); return; }
+    if (code === 'no_account') { await finishAppeal('noAccount'); return; }
+    await finishAppeal('denied');
+  }
+
+  async function finishAppeal(key) {
+    setStatus('На линии', 'on');
+    await speakKey(key);
+    checking = false;
+    armSilence();
+  }
+
+  function formatDate(iso) {
+    try {
+      var d = new Date(iso);
+      return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+    } catch (e) {
+      return '';
+    }
+  }
+
+  // ---------------------------------------------------------------- события
+  keys.forEach(function (k) {
+    k.addEventListener('click', function () { press(k.getAttribute('data-key')); });
+  });
+
+  callBtn.addEventListener('click', startCall);
+  hangBtn.addEventListener('click', function () { hangup(false); });
+  menuBtn.addEventListener('click', function () {
+    if (!inCall) return;
+    stopVoice();
+    repeatMenu();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    var t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+
+    if (e.key >= '0' && e.key <= '9') { press(e.key); return; }
+    if (e.key === '*' || e.key === '#') { press(e.key); return; }
+    if (e.key === 'Enter' && !inCall) { startCall(); return; }
+    if (e.key === 'Escape' && inCall) { hangup(false); return; }
+  });
+
+  // ---------------------------------------------------------------- аккаунт
+  function showUser(u) {
+    user = u || null;
+    whoEl.textContent = user
+      ? 'Аккаунт: ' + user.email
+      : 'Не вошёл в аккаунт — обжалование недоступно';
+  }
+
+  sb.auth.getSession().then(function (r) {
+    var s = r && r.data && r.data.session;
+    showUser(s && s.user ? s.user : null);
+    if (s && s.user) efeSession.hit(s.user.email);
+  });
+
+  sb.auth.onAuthStateChange(function (event, session) {
+    showUser(session && session.user ? session.user : null);
+  });
+</script>
+</body>
+</html>
