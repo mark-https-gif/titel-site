@@ -91,6 +91,18 @@
     min-height: 22px;
   }
   .status.bad { color: var(--accent); }
+  /* Куда писать, если проверка не пускает: без этого сайт выглядит
+     глухой стеной — вся информация на нём же, а попасть нельзя. */
+  .help {
+    margin: 22px 0 0;
+    max-width: 620px;
+    font-size: 13px;
+    color: var(--dim);
+    line-height: 1.55;
+  }
+  .help + .help { margin-top: 8px; }
+  .help a { color: var(--muted); }
+  .help a:hover { color: var(--text); }
   .retry {
     margin-left: 8px;
     background: none;
@@ -142,6 +154,17 @@
 
   <div class="captcha" id="gate-turnstile"></div>
   <div class="status" id="gate-status"></div>
+
+  <p class="help">
+    Проверка не проходит, зациклилась или виджет не загружается? Напиши нам:
+    Telegram <a href="https://t.me/titel_official" target="_blank" rel="noopener">@titel_official</a>,
+    почта <a href="mailto:titel.studio@mail.ru">titel.studio@mail.ru</a>.
+    Обязательно укажи код проверки из строки ниже — по нему находится запись.
+  </p>
+  <p class="help">
+    Игру и лаунчер можно скачать и в обход сайта, прямо с GitHub:
+    <a href="https://github.com/mark-https-gif/escape-from-eric-releases/releases/tag/v2.0-demo" target="_blank" rel="noopener">релиз v2.0 demo</a>.
+  </p>
 </main>
 
 <footer>
@@ -149,6 +172,8 @@
   <div class="ray">Код проверки: <span id="gate-ray">—</span></div>
   <div class="links">
     Защита от ботов — Cloudflare Turnstile |
+    <a href="https://t.me/titel_official" target="_blank" rel="noopener">Telegram</a> |
+    <a href="mailto:titel.studio@mail.ru">Почта</a> |
     <a href="privacy.html">Конфиденциальность</a>
   </div>
 </footer>
@@ -165,6 +190,8 @@
   var COOKIE = 'efe_gate';
   var LAST_KEY = 'efe_gate_last';
   var IDLE_MS = 5 * 60 * 1000;
+  // Куда отправить человека, если проверка сломалась не по его вине.
+  var CONTACT = 'Telegram @titel_official';
 
   var box = document.getElementById('gate-turnstile');
   var status = document.getElementById('gate-status');
@@ -216,7 +243,7 @@
       try { localStorage.removeItem(LAST_KEY); } catch (e) {}
       try { sessionStorage.removeItem(HOP_KEY); } catch (e) {}
       busy = false;
-      say('Проверка не срабатывает. Сообщи нам код ' + checkId + ' и обнови страницу.');
+      say('Проверка не срабатывает. Обнови страницу, а если не поможет — напиши в ' + CONTACT + ' и укажи код ' + checkId + '.');
       return;
     }
     location.replace(url);
@@ -384,7 +411,7 @@
               // а поддельная cookie только зациклит переходы. Честно
               // говорим, что делать.
               if (res.ray) rayEl.textContent = res.ray;
-              say('Проверка не настроена на сервере. Напиши нам код проверки.');
+              say('Проверка не настроена на сервере. Напиши в ' + CONTACT + ', код проверки — ниже.');
               busy = false;
               return;
             }
@@ -433,7 +460,7 @@
     if (serverGate) {
       if (res && res.ray) rayEl.textContent = res.ray;
       busy = false;
-      say('Проверка сейчас недоступна. Сообщи нам код ' + checkId + ' и попробуй позже.');
+      say('Проверка сейчас недоступна. Попробуй позже, а если не пройдёт — напиши в ' + CONTACT + ', код ' + checkId + '.');
       return;
     }
     var exp = Math.floor(Date.now() / 1000) + 300;
@@ -451,6 +478,8 @@
     if (code === 'rate') text = 'Слишком много попыток. Подожди пару минут.';
     else if (code === 'captcha') text = 'Cloudflare не подтвердил проверку. Попробуй ещё раз.';
     else if (code === 'token' || code === 'body') text = 'Проверка устарела. Обнови страницу.';
+    // Если и после обновления не пускает — человек должен знать, куда писать.
+    text += ' Не помогает — напиши в ' + CONTACT + '.';
     if (res && res.ray) rayEl.textContent = res.ray;
     say(text);
     if (widget !== null && window.turnstile) {
