@@ -22,8 +22,14 @@
   .brand { display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.34em; font-size:13px; color:#fff; }
   .brand i { width:7px; height:7px; background:var(--blood-2); border-radius:50%; box-shadow:0 0 12px var(--blood-2); animation:pulse 2.6s infinite; }
   @keyframes pulse { 0%,100%{opacity:.35} 50%{opacity:1} }
+  nav { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:2px; }
   nav a { color:var(--muted); font-size:13.5px; padding:8px 12px; border-radius:8px; transition:.16s; }
   nav a:hover { color:var(--text); background:rgba(255,255,255,.04); }
+  @media (max-width:620px) {
+    header .bar { flex-wrap:wrap; gap:8px; }
+    nav { justify-content:flex-start; }
+    nav a { font-size:13px; padding:6px 9px; }
+  }
   .wrap { max-width:900px; margin:0 auto; padding:0 22px; position:relative; z-index:3; }
   h1 { font-size:clamp(26px,5vw,42px); letter-spacing:.1em; margin:56px 0 8px; color:#fff; text-shadow:0 0 42px rgba(179,21,27,.3); }
   .sub { color:var(--dim); font-size:12px; letter-spacing:.3em; text-transform:uppercase; margin-bottom:34px; }
@@ -54,6 +60,7 @@
       <a href="index.html">Главная</a>
       <a href="index.html#game">Об игре</a>
       <a href="index.html#faq">FAQ</a>
+      <a href="rules.html">Правила</a>
       <a href="license.html">Лицензия</a>
     </nav>
   </div>

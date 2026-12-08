@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Правила — Escape From Eric</title>
+<meta name="description" content="Правила поведения в Escape From Eric: что не наказывается, за что предупреждение, за что бан и как обжаловать.">
+<meta name="theme-color" content="#06060a">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+  :root { --bg:#06060a; --panel:#0d0d13; --line:#1c1c26; --line-2:#2a2a36; --text:#e7e7ee; --muted:#8b8b98; --dim:#5c5c68; --blood:#b3151b; --blood-2:#e03535; --green:#6cff4f; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; background:var(--bg); color:var(--text); }
+  body { font-family:"Segoe UI", Roboto, Arial, sans-serif; line-height:1.65; -webkit-font-smoothing:antialiased; }
+  body::after { content:""; position:fixed; inset:0; z-index:2; pointer-events:none; opacity:.5;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/><feColorMatrix type='saturate' values='0'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='.28'/></svg>"); }
+  a { color:inherit; text-decoration:none; }
+  header { position:sticky; top:0; z-index:40; background:rgba(6,6,10,.82); backdrop-filter:blur(14px); border-bottom:1px solid var(--line); }
+  header .bar { max-width:1120px; margin:0 auto; padding:14px 22px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.34em; font-size:13px; color:#fff; }
+  .brand i { width:7px; height:7px; background:var(--blood-2); border-radius:50%; box-shadow:0 0 12px var(--blood-2); animation:pulse 2.6s infinite; }
+  @keyframes pulse { 0%,100%{opacity:.35} 50%{opacity:1} }
+  nav { display:flex; flex-wrap:wrap; gap:2px; }
+  nav a { color:var(--muted); font-size:13.5px; padding:8px 12px; border-radius:8px; transition:.16s; }
+  nav a:hover { color:var(--text); background:rgba(255,255,255,.04); }
+  nav a.on { color:var(--text); background:rgba(224,53,53,.10); }
+  .wrap { max-width:900px; margin:0 auto; padding:0 22px; position:relative; z-index:3; }
+  h1 { font-size:clamp(26px,5vw,42px); letter-spacing:.1em; margin:56px 0 8px; color:#fff; text-shadow:0 0 42px rgba(179,21,27,.3); }
+  .sub { color:var(--dim); font-size:12px; letter-spacing:.3em; text-transform:uppercase; margin-bottom:34px; }
+  .back { display:inline-block; margin:30px 0 60px; color:var(--muted); border-bottom:1px dashed #33333f; font-size:14px; }
+  .back:hover { color:var(--text); }
+  footer { border-top:1px solid var(--line); padding:26px 0; color:var(--dim); font-size:13px; }
+  footer a { color:var(--muted); }
+
+  .doc h2 { font-size:22px; letter-spacing:.06em; margin:40px 0 10px; color:#fff; }
+  .doc h3 { font-size:17px; letter-spacing:.05em; margin:26px 0 8px; color:#e7e7ee; }
+  .doc p { color:#b9b9c6; font-size:14.5px; margin:0 0 14px; }
+  .doc strong { color:#e7e7ee; }
+  .doc ul { margin:0 0 16px; padding-left:22px; color:#b9b9c6; font-size:14.5px; }
+  .doc li { margin-bottom:7px; }
+  .doc table { width:100%; border-collapse:collapse; margin:0 0 20px; font-size:13.5px; }
+  .doc th, .doc td { border:1px solid var(--line); padding:9px 12px; text-align:left; vertical-align:top; }
+  .doc th { background:#11111a; color:#e7e7ee; font-weight:600; }
+  .doc td { color:#a8a8b6; }
+
+  /* Короткая сводка сверху */
+  .short { background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--blood-2);
+    border-radius:10px; padding:20px 22px; margin:0 0 10px; }
+  .short p { margin:0 0 10px; color:#c9c9d4; font-size:14.5px; }
+  .short p:last-child { margin:0; }
+  .short b { color:#fff; }
+
+  .tag { display:inline-block; font-size:11.5px; letter-spacing:.12em; text-transform:uppercase;
+    padding:2px 8px; border-radius:4px; border:1px solid var(--line-2); color:var(--muted); }
+  .tag.ok { color:var(--green); border-color:rgba(108,255,79,.35); background:rgba(108,255,79,.06); }
+  .tag.warn { color:#ffb347; border-color:rgba(255,179,71,.35); background:rgba(255,179,71,.06); }
+  .tag.bad { color:var(--blood-2); border-color:rgba(224,53,53,.4); background:rgba(224,53,53,.08); }
+
+  @media (max-width:560px) {
+    .doc table { font-size:12.5px; }
+    .doc th, .doc td { padding:7px 9px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a class="brand" href="index.html"><i></i>TITEL</a>
+    <nav>
+      <a href="index.html">Главная</a>
+      <a href="index.html#game">Об игре</a>
+      <a href="index.html#faq">FAQ</a>
+      <a href="rules.html" class="on">Правила</a>
+      <a href="license.html">Лицензия</a>
+      <a href="privacy.html">Приватность</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <h1>ПРАВИЛА</h1>
+  <div class="sub">Escape From Eric · редакция 08.12.2026</div>
+
+  <div class="doc">
+
+  <div class="short">
+    <p><b>Мат — не наказание.</b> «Блядь», «пиздец», «заебал» — обычная речь. Санкций нет.</p>
+    <p><b>Оскорбление человека — предупреждение.</b> «Маму ебал», «тварь», «убейся» — страйк.</p>
+    <p><b>Три страйка — бан.</b> Первый — 7 дней, повторный — 30 дней, третий — навсегда.</p>
+    <p><b>Читы и взлом — сразу бан.</b> Первый раз 30 дней, повтор — навсегда.</p>
+    <p><b>Страйки не сгорают.</b> Считаются за всё время существования аккаунта.</p>
+  </div>
+
+  <h2>1. Что наказанием не считается</h2>
+  <p>В игре страшно, и это нормально — ругаться, злиться и проигрывать. Наказывать за эмоции мы не будем.</p>
+  <table>
+    <thead><tr><th>Что</th><th>Почему</th><th></th></tr></thead>
+    <tbody>
+      <tr><td>Мат в речи: «блядь», «пиздец», «хуйня», «заебал»</td><td>Это обычная речь, а не оскорбление</td><td><span class="tag ok">не наказывается</span></td></tr>
+      <tr><td>Крик, эмоции, злость после проигрыша</td><td>Игра страшная, нервы — дело житейское</td><td><span class="tag ok">не наказывается</span></td></tr>
+      <tr><td>Подколол, пошутил, назвал нубом</td><td>Пока не переходит в пункт 2</td><td><span class="tag ok">не наказывается</span></td></tr>
+      <tr><td>Критика игры, баланса, цен, разработчика</td><td>Мнение не наказывается</td><td><span class="tag ok">не наказывается</span></td></tr>
+      <tr><td>Плохо играешь, проигрываешь, не знаешь карту</td><td>Это не нарушение</td><td><span class="tag ok">не наказывается</span></td></tr>
+    </tbody>
+  </table>
+
+  <h2>2. Предупреждение — один страйк</h2>
+  <p>Страйк — это отметка в аккаунте с причиной и датой. Игрок видит её в своём аккаунте на сайте.</p>
+  <table>
+    <thead><tr><th>Нарушение</th><th>Примеры</th><th></th></tr></thead>
+    <tbody>
+      <tr><td><strong>Грубое оскорбление человека</strong></td><td>«маму ебал», «выёбываешься», «тварь», «убейся», «мразь»</td><td><span class="tag warn">1 страйк</span></td></tr>
+      <tr><td><strong>Унижение по признаку</strong></td><td>национальность, пол, религия, внешность, здоровье, ориентация</td><td><span class="tag warn">1 страйк</span></td></tr>
+      <tr><td><strong>Пожелание смерти или вреда</strong></td><td>игроку, его близким, конкретному человеку</td><td><span class="tag warn">1 страйк</span></td></tr>
+      <tr><td><strong>Шум в голосовом чате</strong></td><td>музыка, визг, писк, шум — чтобы мешать играть</td><td><span class="tag warn">1 страйк</span></td></tr>
+      <tr><td><strong>Порча игры своей команде</strong></td><td>тимкилл, блокирование прохода, слив позиции врагу</td><td><span class="tag warn">1 страйк</span></td></tr>
+    </tbody>
+  </table>
+  <p>Один эпизод — один страйк. За одну ссору пять страйков не начисляют.</p>
+
+  <h2>3. Когда наступает бан</h2>
+  <table>
+    <thead><tr><th>Сколько страйков</th><th>Что это</th><th>Срок бана</th></tr></thead>
+    <tbody>
+      <tr><td>3 страйка</td><td>первый бан</td><td><strong>7 дней</strong></td></tr>
+      <tr><td>ещё 3 страйка после бана</td><td>повторный бан</td><td><strong>30 дней</strong></td></tr>
+      <tr><td>снова 3 страйка</td><td>третий бан</td><td><strong>навсегда</strong></td></tr>
+    </tbody>
+  </table>
+  <p><strong>Страйки не сгорают.</strong> Они остаются на аккаунте навсегда и считаются за всё время. Бан снимает доступ к сетевому режиму, но страйки при этом не обнуляются.</p>
+  <p>Бан не отменяет офлайн-игру: одиночная копия остаётся рабочей.</p>
+
+  <h2>4. Бан сразу, без предупреждений</h2>
+  <p>Эти нарушения не обсуждаются и страйками не считаются — бан ставится сразу.</p>
+  <table>
+    <thead><tr><th>Нарушение</th><th>Первый раз</th><th>Повтор</th></tr></thead>
+    <tbody>
+      <tr><td>Читы, спидхак, телепорт, изменение памяти, перехват пакетов</td><td><strong>30 дней</strong></td><td><strong>навсегда</strong></td></tr>
+      <tr><td>Взломанные и пиратские файлы, подмена файлов игры</td><td><strong>30 дней</strong></td><td><strong>навсегда</strong></td></tr>
+      <tr><td>Обход античита ERIC'S EYE, отключение проверки целостности</td><td><strong>30 дней</strong></td><td><strong>навсегда</strong></td></tr>
+      <tr><td>Свои серверы, подмена ответов сервера, перенаправление трафика</td><td><strong>30 дней</strong></td><td><strong>навсегда</strong></td></tr>
+      <tr><td>Обход бана: новый аккаунт, смена HWID</td><td colspan="2"><strong>навсегда</strong></td></tr>
+      <tr><td>Продажа и передача ключа третьим лицам</td><td colspan="2"><strong>навсегда</strong></td></tr>
+      <tr><td>Угрозы реальным насилием, доксинг, шантаж</td><td colspan="2"><strong>навсегда</strong></td></tr>
+      <tr><td>Мошенничество с монетами и платежами</td><td colspan="2"><strong>навсегда</strong></td></tr>
+    </tbody>
+  </table>
+  <p>Подробный перечень запретов — в <a href="license.html" style="border-bottom:1px dashed #33333f">лицензионном соглашении</a>, раздел 3.</p>
+
+  <h2>5. Обжалование</h2>
+  <ul>
+    <li>Обжаловать бан можно только со своего аккаунта — через сайт, страница <a href="call.html" style="border-bottom:1px dashed #33333f">«Звонок»</a>, пункт <strong>2</strong>.</li>
+    <li>Одна заявка в сутки. Номер заявки и срок бана озвучиваются в трубке.</li>
+    <li>Ответ приходит на почту аккаунта, обычно в течение 7 дней.</li>
+    <li>Удаление аккаунта бан не снимает: бан — мера безопасности, а не наказание по данным.</li>
+    <li>Решение античита ERIC'S EYE окончательное (п. 4.5 лицензии).</li>
+  </ul>
+
+  <h2>6. Как это работает</h2>
+  <p>Автоматического «поймал за мат» не существует: в игре только голосовой чат, и он не прослушивается машиной.</p>
+  <table>
+    <thead><tr><th>Шаг</th><th>Что происходит</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Игрок жалуется администратору — в лобби или через обращение на сайте</td></tr>
+      <tr><td>2</td><td>Администратор смотрит ситуацию и ставит страйк с причиной</td></tr>
+      <tr><td>3</td><td>Страйк виден в аккаунте игрока на сайте</td></tr>
+      <tr><td>4</td><td>На третьем страйке бан ставится автоматически, с причиной «оскорбления, 3 предупреждения»</td></tr>
+    </tbody>
+  </table>
+  <p>Читы определяет античит и администратор — здесь страйков нет, только бан по пункту 4.</p>
+
+  <h2>7. Если не согласен</h2>
+  <p>Ошибся администратор — обжалование по пункту 5. Если считаешь, что страйк поставлен неверно, напиши на <a href="mailto:titel.studio@mail.ru" style="border-bottom:1px dashed #33333f">titel.studio@mail.ru</a> или в Telegram <a href="https://t.me/titel_official" style="border-bottom:1px dashed #33333f">@titel_official</a>: укажи ник, дату и что именно было. Страйк, поставленный по ошибке, снимается.</p>
+
+  </div>
+
+  <a class="back" href="index.html">← На главную</a>
+</div>
+
+<footer>
+  <div class="wrap">© 2026 TITEL. Escape From Eric. · <a href="rules.html">Правила</a> · <a href="license.html">Лицензия</a> · <a href="privacy.html">Приватность</a></div>
+</footer>
+</body>
+</html>

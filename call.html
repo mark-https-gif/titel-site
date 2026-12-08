@@ -106,18 +106,6 @@
   .btn.primary:hover { background: linear-gradient(180deg, #d92b2b, #a11418); }
   .btn:disabled { opacity: .4; cursor: default; }
 
-  .log {
-    margin-top: 18px;
-    border-top: 1px solid var(--line);
-    padding-top: 14px;
-    font-size: 13px;
-    color: var(--muted);
-    max-height: 220px;
-    overflow-y: auto;
-  }
-  .log p { margin: 0 0 8px; }
-  .log b { color: var(--dim); font-weight: 600; margin-right: 6px; font-family: Consolas, monospace; }
-
   .hint {
     margin-top: 16px;
     font-size: 12.5px;
@@ -178,8 +166,6 @@
       <button class="btn" type="button" id="menuBtn" disabled>Меню</button>
     </div>
 
-    <div class="log" id="log"></div>
-
     <p class="hint">
       Обжалование блокировок доступно только с аккаунта: <a href="index.html#login">войди на сайте</a>
       и позвони снова. Без входа меню работает, но «2» не сможет найти аккаунт.
@@ -199,8 +185,19 @@
   // поэтому страницу можно слушать уже сейчас. Когда записи будут готовы:
   // положить mp3 в audio/ и поставить RECORDINGS = true. Имя файла — ключ
   // из списка LINES (menu.mp3, info.mp3 и т.д.).
-  const RECORDINGS = false;
+  const RECORDINGS = true;
   const AUDIO_BASE = 'audio/';
+
+  // Записей ещё нет — читаем синтезом и не дёргаем сеть за несуществующим
+  // файлом (иначе в консоли 404 на каждую фразу). Как только файл появится
+  // в audio/, убрать ключ отсюда.
+  const MISSING = {
+    repeatDenied: 1,
+    noBan: 1,
+    tooOften: 1,
+    accepted: 1,
+    denied: 1
+  };
 
   // 3 секунды тишины — и «соединяем с сотрудником»: два гудка, затем
   // сообщение, что приём звонков недоступен, и отбой. Сотрудников нет.
@@ -208,6 +205,14 @@
   const RING_TONE_MS = 1000;   // длительность гудка
   const RING_GAP_MS = 3000;    // пауза между гудками
   const RINGS = 2;
+
+  // Гудки «идёт вызов». В настоящей сети это 1 секунда гудка и 4 секунды
+  // паузы, а трубку снимают не мгновенно: от одного гудка до трёх плюс
+  // случайная пауза перед ответом. Так ожидание выглядит живым.
+  const CALL_TONE_MS = 1000;
+  const CALL_GAP_MS = 3500;
+  const CALL_RINGS_MIN = 1;
+  const CALL_RINGS_MAX = 2;
 
   const LINES = {
     menu:
@@ -257,7 +262,6 @@
   const statusEl = $('status');
   const whoEl = $('who');
   const timerEl = $('timer');
-  const logEl = $('log');
   const callBtn = $('callBtn');
   const hangBtn = $('hangBtn');
   const menuBtn = $('menuBtn');
@@ -276,18 +280,25 @@
   let silenceTimer = null;
   let transferTimers = [];
 
+  // Текущая запись mp3 и способ сообщить, что она закончилась досрочно.
+  // Без этого stopVoice() глушил только синтез, а mp3 продолжал играть —
+  // и поверх меню начинал говорить ответ на нажатую цифру. Два голоса разом.
+  let currentAudio = null;
+  let currentAudioDone = null;
+
+  // Номер «эпохи озвучки». stopVoice() увеличивает его, а каждая фраза
+  // запоминает своё значение. Если фразу оборвали, её промис завершится
+  // со статусом 'cancelled', и продолжение сценария не запустится.
+  // Это важно для синтеза: браузер не всегда присылает onend после cancel,
+  // и без счётчика оборванная фраза через 2-3 секунды считалась бы
+  // доигранной — звонок уезжал в перевод прямо посреди разговора.
+  let voiceEpoch = 0;
+
+  // Журнал на странице убран: всё, что говорит станция, и так слышно в трубке.
+  // Функция осталась как отладочный след в консоли — на экран ничего не выводит.
   function say(text, tag) {
     if (!text) return;
-    var line = document.createElement('p');
-    var t = new Date();
-    var hh = String(t.getHours()).padStart(2, '0');
-    var mm = String(t.getMinutes()).padStart(2, '0');
-    var b = document.createElement('b');
-    b.textContent = hh + ':' + mm;
-    line.appendChild(b);
-    line.appendChild(document.createTextNode((tag ? tag + ': ' : '') + text));
-    logEl.appendChild(line);
-    logEl.scrollTop = logEl.scrollHeight;
+    try { console.debug('[звонок]', (tag ? tag + ': ' : '') + text); } catch (e) {}
   }
 
   function setStatus(text, cls) {
@@ -316,26 +327,38 @@
 
   // Озвучить строку по ключу. Если записи включены — сначала mp3,
   // при ошибке падаем обратно на TTS, чтобы страница не молчала.
+  // Возвращает 'done' | 'cancelled'. 'cancelled' значит, что фразу оборвали
+  // (нажали цифру, повесили трубку), и продолжать сценарий нельзя.
   function speakKey(key, tag) {
     var text = LINES[key] || '';
     say(text, tag || LABELS[key] || key);
-    if (RECORDINGS) {
+    var myEpoch = voiceEpoch;
+    function settled(v) { return voiceEpoch === myEpoch ? v : 'cancelled'; }
+    if (RECORDINGS && !MISSING[key]) {
       return new Promise(function (resolve) {
         var a = new Audio(AUDIO_BASE + key + '.mp3');
         var done = false;
         function fin(ok) {
           if (done) return;
           done = true;
-          if (!ok) tts(text).then(resolve);
-          else resolve();
+          if (currentAudio === a) { currentAudio = null; currentAudioDone = null; }
+          if (ok === 'cancelled') { resolve('cancelled'); return; }
+          // Файла нет или он не открылся — читаем синтезом.
+          if (!ok) { tts(text).then(function () { resolve(settled('done')); }); return; }
+          resolve(settled('done'));
         }
+        // Запоминаем текущую запись, чтобы stopVoice() мог её оборвать.
+        // currentAudioDone нужен, потому что после pause() событие onended
+        // не приходит, и промис иначе висел бы вечно.
+        currentAudio = a;
+        currentAudioDone = function () { fin('cancelled'); };
         a.onended = function () { fin(true); };
         a.onerror = function () { fin(false); };
         a.play().catch(function () { fin(false); });
         setTimeout(function () { fin(true); }, 30000);
       });
     }
-    return tts(text);
+    return tts(text).then(function () { return settled('done'); });
   }
 
   function tts(text) {
@@ -348,9 +371,24 @@
       u.rate = 1.0;
       u.pitch = 1.0;
       var done = false;
-      function fin() { if (done) return; done = true; resolve(); }
+      var started = false;
+      var guard = null;
+      function fin() {
+        if (done) return;
+        done = true;
+        if (guard) { clearTimeout(guard); guard = null; }
+        resolve();
+      }
+      u.onstart = function () { started = true; if (guard) { clearTimeout(guard); guard = null; } };
       u.onend = fin;
       u.onerror = fin;
+      // Если за 2.5 с речь не началась — голоса нет. Отменяем и идём дальше:
+      // иначе страница молчала бы, а звонок стоял на месте.
+      guard = setTimeout(function () {
+        if (started) return;
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+        fin();
+      }, 2500);
       // Страховка от браузеров, которые забывают onend.
       setTimeout(fin, Math.min(40000, 2500 + text.length * 90));
       window.speechSynthesis.speak(u);
@@ -358,6 +396,18 @@
   }
 
   function stopVoice() {
+    // Новая эпоха: всё, что сейчас звучит или ждёт onend, считается оборванным.
+    voiceEpoch++;
+    // Сначала запись: без этого mp3 продолжал звучать поверх следующей фразы.
+    if (currentAudio) {
+      var a = currentAudio;
+      var done = currentAudioDone;
+      currentAudio = null;
+      currentAudioDone = null;
+      try { a.pause(); } catch (e) {}
+      try { a.currentTime = 0; } catch (e) {}
+      try { done(); } catch (e) {}
+    }
     if ('speechSynthesis' in window) {
       try { window.speechSynthesis.cancel(); } catch (e) {}
     }
@@ -392,6 +442,45 @@
   }
 
   // ---------------------------------------------------------------- звонок
+  // Разбудить звук сразу по клику: браузер разрешает AudioContext только
+  // внутри пользовательского жеста, а гудки стартуют уже из таймера.
+  function ringUnlock() {
+    try {
+      if (!audioCtx) {
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) {}
+  }
+
+  // Гудит «идёт вызов» и через случайное время «снимает трубку».
+  function ringWhileCalling(my, onAnswer) {
+    var rings = CALL_RINGS_MIN +
+      Math.floor(Math.random() * (CALL_RINGS_MAX - CALL_RINGS_MIN + 1));
+    var step = 0;
+    function nextRing() {
+      if (!inCall || seq !== my) return;
+      if (step >= rings) {
+        stopRingback();
+        // Перед ответом — короткая живая пауза, не по секундомеру.
+        transferTimers.push(setTimeout(function () {
+          if (!inCall || seq !== my) return;
+          onAnswer();
+        }, 500 + Math.random() * 1100));
+        return;
+      }
+      step++;
+      ringStart();
+      transferTimers.push(setTimeout(function () {
+        stopRingback();
+        if (!inCall || seq !== my) return;
+        transferTimers.push(setTimeout(nextRing, CALL_GAP_MS));
+      }, CALL_TONE_MS));
+    }
+    nextRing();
+  }
+
   function startCall() {
     if (inCall) return;
     seq++;
@@ -402,29 +491,29 @@
     inTransfer = false;
     menuRepeats = 0;
     connectedAt = 0;
-    logEl.innerHTML = '';
     timerEl.textContent = '00:00';
     callBtn.disabled = true;
     hangBtn.disabled = false;
     menuBtn.disabled = true;
     setKeys(false);
     setStatus('Соединение…');
+    ringUnlock();
 
     say(LINES.dialing);
     setTimeout(function () {
       if (!inCall || seq !== my) return;
       setStatus('Вызов…');
       say(LINES.ringing);
-      setTimeout(function () {
-        if (!inCall || seq !== my) return;
+      // Трубку «снимают» через 1-3 гудка, а не по фиксированному таймеру.
+      ringWhileCalling(my, function () {
         connectedAt = Date.now();
         setStatus('На линии', 'on');
         tick = setInterval(tickTimer, 500);
         setKeys(true);
         menuBtn.disabled = false;
         playMenu();
-      }, 1500);
-    }, 1200);
+      });
+    }, 900);
   }
 
   function hangup(silent) {
@@ -453,7 +542,8 @@
     clearTransfer();
     speaking = true;
     var my = seq;
-    speakKey('menu').then(function () {
+    speakKey('menu').then(function (res) {
+      if (res === 'cancelled') return;
       if (!inCall || seq !== my) return;
       speaking = false;
       armSilence();
@@ -465,7 +555,10 @@
     if (menuRepeats >= 1) {
       clearSilence();
       speaking = true;
-      speakKey('repeatDenied').then(function () {
+      var myR = seq;
+      speakKey('repeatDenied').then(function (res) {
+        if (res === 'cancelled') return;
+        if (!inCall || seq !== myR) return;
         speaking = false;
         armSilence();
       });
@@ -527,10 +620,15 @@
           if (!inCall || seq !== my || !inTransfer) return;
           setStatus('Приём звонков недоступен', 'wait');
           speaking = true;
-          speakKey('operatorUnavailable').then(function () {
+          speakKey('operatorUnavailable').then(function (res) {
+            if (res === 'cancelled') return;
             speaking = false;
             if (!inCall || seq !== my) return;
-            setTimeout(function () { hangup(true); }, 900);
+            // Прощальные гудки уже записаны в конец файла (три по 0.27 с),
+            // плюс в самом файле после них 0.74 с тишины. Раньше здесь ждали
+            // ещё 900 мс — вместе получалось ~1.6 с мёртвой паузы, будто
+            // звонок завис. Теперь только короткая задержка на отбой.
+            setTimeout(function () { hangup(true); }, 250);
           });
         }, 500);
         return;
@@ -563,17 +661,19 @@
     }
 
     if (key === '*') { stopVoice(); repeatMenu(); return; }
-    if (key === '1' || key === '2') {
-      stopVoice();
-      clearSilence();
-      speaking = false;
-    }
-    if (speaking && key !== '1' && key !== '2') return;
+
+    // Любая цифра обрывает текущую фразу: в настоящей АТС набор не ждёт,
+    // пока договорит автоответчик. Раньше неверная цифра во время меню
+    // просто игнорировалась, и казалось, что кнопка не работает.
+    stopVoice();
+    clearSilence();
+    speaking = false;
 
     if (key === '1') {
       speaking = true;
       var my1 = seq;
-      speakKey('info').then(function () {
+      speakKey('info').then(function (res) {
+        if (res === 'cancelled') return;
         if (!inCall || seq !== my1) return;
         speaking = false;
         armSilence();
@@ -584,12 +684,16 @@
     if (key === '2') {
       checking = true;
       say('Проверяю аккаунт…', '2');
-      checkAccountAndAppeal();
+      checkAccountAndAppeal().catch(function () {
+        checking = false;
+        finishAppeal('denied');
+      });
       return;
     }
 
     speaking = true;
-    speakKey('noSuchItem').then(function () {
+    speakKey('noSuchItem').then(function (res) {
+      if (res === 'cancelled') return;
       speaking = false;
       armSilence();
     });
@@ -641,8 +745,18 @@
       detail += 'Ответ придёт на почту аккаунта.';
       say(detail, '2');
       setStatus('На линии', 'on');
-      if (RECORDINGS) await speakKey('accepted', '2');
-      else await tts(LINES.accepted + ' ' + detail);
+      // «Заявка принята» — записью, номер и срок — синтезом: их нельзя
+      // записать заранее. Раньше при включённых записях номер заявки
+      // вообще не звучал, он был только в журнале.
+      if (RECORDINGS) {
+        var ra = await speakKey('accepted', '2');
+        if (ra === 'cancelled' || !inCall || seq !== my) { checking = false; return; }
+        var rd = await tts(detail);
+        if (!inCall || seq !== my) { checking = false; return; }
+      } else {
+        await tts(LINES.accepted + ' ' + detail);
+        if (!inCall || seq !== my) { checking = false; return; }
+      }
       checking = false;
       armSilence();
       return;
@@ -655,8 +769,11 @@
   }
 
   async function finishAppeal(key) {
+    var my = seq;
     setStatus('На линии', 'on');
-    await speakKey(key);
+    var r = await speakKey(key);
+    if (r === 'cancelled') { checking = false; return; }
+    if (!inCall || seq !== my) { checking = false; return; }
     checking = false;
     armSilence();
   }
