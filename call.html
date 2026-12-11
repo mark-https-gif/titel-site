@@ -195,11 +195,7 @@
     repeatDenied: 1,
     tooOften: 1,
     accepted: 1,
-    denied: 1,
-    // Фразы пункта «0» ещё не записаны — читаем синтезом, а не 404.
-    connectStaff: 1,
-    holdStaff: 1,
-    noStaff: 1
+    denied: 1
   };
 
   // Коды причины бана, для которых есть запись в audio/. Остальные коды
@@ -209,20 +205,15 @@
     insults: 1
   };
 
-  // 3 секунды тишины после любой фразы — то же, что нажать «0»:
-  // предупреждение о записи, «соединяю», гудки, «заняты», «никто не ответил».
-  const SILENCE_MS = 3000;
-  const RING_TONE_MS = 1000;   // длительность гудка
-  const RING_GAP_MS = 3000;    // пауза между гудками
+  // Гудки российского образца: 1 секунда тона 425 Гц и 3 секунды паузы.
+  const RING_TONE_MS = 1000;
+  const RING_GAP_MS = 3000;
 
-  // Сколько гудков ждём сотрудника по пункту «0». Сначала два, потом ещё
-  // один: на живой линии поддержки трубку тоже не снимают с первого гудка,
-  // а после «все заняты» человек всё равно ждёт ответа.
-  const STAFF_RINGS_FIRST = 2;
-  const STAFF_RINGS_SECOND = 1;
-  // Пауза между предупреждением о записи и «соединяю»: человек должен
-  // успеть осознать, что разговор записывается, до начала записи.
-  const STAFF_NOTICE_GAP_MS = 900;
+  // Пункт «0»: два гудка → «компания не принимает звонки» → три гудка →
+  // отбой. Сотрудник на линию не выходит, поэтому запись разговора не
+  // начинается и предупреждение о ней не читается.
+  const STAFF_RINGS_BEFORE = 2;
+  const STAFF_RINGS_AFTER = 3;
 
   // Гудки «идёт вызов». В настоящей сети это 1 секунда гудка и 4 секунды
   // паузы, а трубку снимают не мгновенно: от одного гудка до трёх плюс
@@ -276,12 +267,10 @@
       'В целях качества и улучшения звонка мы будем записывать разговор. ' +
       'Оставаясь на линии, вы принимаете условия конфиденциальности.',
     connectStaff: 'Соединяю с сотрудником. Пожалуйста, оставайтесь на линии.',
-    holdStaff:
-      'Все сотрудники сейчас заняты. Ваш звонок важен для нас. ' +
-      'Не отключайтесь, пожалуйста.',
-    noStaff:
-      'К сожалению, сейчас никто из сотрудников не может ответить. ' +
-      'Позвоните позже или напишите в поддержку на сайте. Спасибо за звонок.',
+    // Пункт «0»: сотрудник не отвечает, линия закрывается. Текст совпадает
+    // с записью audio/operatorUnavailable.mp3 — она и играет.
+    operatorUnavailable:
+      'Извините, но компания сейчас не может отвечать на звонки. Перезвоните позже.',
     hangup: 'Спасибо за звонок. До связи.',
     dialing: 'Набираем номер.',
     ringing: 'Идёт вызов.',
@@ -302,8 +291,7 @@
     noSuchItem: 'пункт',
     recordingNotice: 'запись',
     connectStaff: '0',
-    holdStaff: '0',
-    noStaff: '0',
+    operatorUnavailable: '0',
     cheats: 'причина',
     insults: 'причина'
   };
@@ -536,14 +524,11 @@
     stopRingback();
   }
 
+  // Раньше 3 секунды тишины после любой фразы переводили на сотрудника.
+  // Теперь этот сценарий запускает только клавиша «0»: после записи станция
+  // просто ждёт ввода — без синтеза и без автоперевода.
   function armSilence() {
     clearSilence();
-    if (!inCall || inTransfer) return;
-    var my = seq;
-    silenceTimer = setTimeout(function () {
-      if (!inCall || seq !== my || inTransfer) return;
-      startStaffTransfer();
-    }, SILENCE_MS);
   }
 
   // ---------------------------------------------------------------- звонок
@@ -695,12 +680,10 @@
     ringGain = null;
   }
 
-  // Пункт «0» — связь с сотрудником (лицензия, раздел 5).
-  //
-  // Порядок строго такой: предупреждение о записи → «соединяю» → гудки →
-  // «все заняты» → ещё гудки → «никто не ответил» → отбой. Запись разговора
-  // начинается только после предупреждения: если человек положил трубку
-  // во время него, записывать нечего.
+  // Пункт «0» — связь с сотрудником. Сотрудника на линии нет, и это
+  // слышно: два гудка → «компания не принимает звонки» → три гудка →
+  // отбой. Никакого синтеза и никакого предупреждения о записи: разговор
+  // не записывается, потому что его никто не принимает.
   function startStaffTransfer() {
     if (!inCall || inTransfer) return;
     clearSilence();
@@ -708,56 +691,37 @@
     var my = seq;
     setStatus('Соединяем с сотрудником…', 'wait');
 
-    speakKey('recordingNotice').then(function (res) {
-      if (res === 'cancelled') return;
+    staffRings(STAFF_RINGS_BEFORE, function () {
       if (!inCall || seq !== my) return;
-      // Пауза после предупреждения: человек должен успеть осознать, что
-      // разговор записывается, до того как соединение начнётся.
-      transferTimers.push(setTimeout(function () {
+      setStatus('Сотрудник недоступен', 'wait');
+      speakKey('operatorUnavailable').then(function (res) {
+        if (res === 'cancelled') return;
         if (!inCall || seq !== my) return;
-        setStatus('Соединяем с сотрудником…', 'wait');
-        speakKey('connectStaff').then(function (res2) {
-          if (res2 === 'cancelled') return;
+        staffRings(STAFF_RINGS_AFTER, function () {
           if (!inCall || seq !== my) return;
-          staffRings(0);
+          // Небольшая пауза после последнего гудка, затем сброс.
+          transferTimers.push(setTimeout(function () {
+            if (!inCall || seq !== my) return;
+            hangup(true);
+          }, 400));
         });
-      }, STAFF_NOTICE_GAP_MS));
+      });
     });
   }
 
-  // Гудки сотрудника. round 0 — первый заход, round 1 — после «все заняты».
-  function staffRings(round) {
+  // Гудки: count штук, затем callback. Во время гудков любая клавиша
+  // возвращает в меню (это делает press).
+  function staffRings(count, done) {
     var my = seq;
-    var rings = round === 0 ? STAFF_RINGS_FIRST : STAFF_RINGS_SECOND;
     var step = 0;
-
-    function afterRings() {
-      if (!inCall || seq !== my || !inTransfer) return;
-      if (round === 0) {
-        setStatus('Все сотрудники заняты', 'wait');
-        speakKey('holdStaff').then(function (r) {
-          if (r === 'cancelled') return;
-          if (!inCall || seq !== my) return;
-          staffRings(1);
-        });
-      } else {
-        setStatus('Никто не ответил', 'wait');
-        speakKey('noStaff').then(function (r) {
-          if (r === 'cancelled') return;
-          if (!inCall || seq !== my) return;
-          // Отбой с короткой задержкой, чтобы фраза не оборвалась на слоге.
-          setTimeout(function () { hangup(true); }, 250);
-        });
-      }
-    }
 
     function nextRing() {
       if (!inCall || seq !== my || !inTransfer) return;
-      if (step >= rings) {
+      if (step >= count) {
         stopRingback();
         transferTimers.push(setTimeout(function () {
           if (!inCall || seq !== my || !inTransfer) return;
-          afterRings();
+          done();
         }, 500));
         return;
       }
@@ -820,8 +784,8 @@
       return;
     }
 
-    // Пункт «0»: связь с сотрудником. Дальше всё делает startStaffTransfer —
-    // предупреждение о записи, гудки, «заняты», «никто не ответил», отбой.
+    // Пункт «0»: два гудка, «компания не принимает звонки», три гудка,
+  // отбой. Дальше всё делает startStaffTransfer.
     if (key === '0') {
       startStaffTransfer();
       return;
