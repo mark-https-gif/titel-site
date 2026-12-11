@@ -112,6 +112,12 @@
         <a class="btn ghost" href="rules.html">Правила и баны</a>
       </section>
 
+      <!-- Обращение по блокировке: статус и ответ админа -->
+      <section class="card wide" id="appealCard" hidden>
+        <h2>Обращение по блокировке</h2>
+        <div id="appealBody"></div>
+      </section>
+
       <!-- Удаление -->
       <section class="card wide danger">
         <h2>Удалить аккаунт</h2>
@@ -429,6 +435,39 @@
     location.replace('index.html');
   };
 
+  // Статус своей апелляции и ответ админа. Раньше ответ писался в базу,
+  // но прочитать его было негде — блок скрыт, пока заявок нет.
+  async function loadAppeal() {
+    try {
+      const { data, error } = await sb.rpc('my_appeal');
+      if (error || !data || !data.ok || !data.appeal) return;
+      const a = data.appeal;
+      const created = EFE.fmtDate(a.created_at) || '—';
+      let html = '';
+
+      if (a.status === 'answered') {
+        html += '<p class="hint">Заявка №' + a.id + ' от ' + created + ' — рассмотрена.</p>';
+        html += '<div class="msg ok">' + EFE.esc(a.answer || 'Без текста ответа.') + '</div>';
+      } else {
+        html += '<p class="hint">Заявка №' + a.id + ' от ' + created + ' — на рассмотрении. Ответ появится здесь.</p>';
+      }
+      // Античит-бан требует проверки: демонстрация экрана и запись игры.
+      // Доступ к компьютеру (AnyDesk и подобное) не запрашивается никогда.
+      if (a.kind === 'anticheat') {
+        html += '<p class="hint">Тип блокировки: античит. Нужна проверка — покажите экран и запись игры. '
+          + 'Доступ к вашему компьютеру не нужен и не запрашивается.</p>';
+      } else {
+        html += '<p class="hint">Тип блокировки: по жалобе. Решение принимает админ.</p>';
+      }
+      if (a.ban_reason) {
+        html += '<p class="hint">Причина бана: ' + EFE.esc(a.ban_reason) + '</p>';
+      }
+
+      $('appealBody').innerHTML = html;
+      $('appealCard').hidden = false;
+    } catch (e) {}
+  }
+
   sb.auth.onAuthStateChange(function (event, session) {
     if (session && session.user) user = session.user;
   });
@@ -441,6 +480,7 @@
     $('app').hidden = false;
     await loadProfile();
     await refreshMfa();
+    await loadAppeal();
   })();
 </script>
 </body>

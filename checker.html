@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Шлюз: без пройденной проверки Cloudflare страница сразу уходит на gate.html. -->
+<script src="gate.js"></script>
+<title>Eric Checker — проверка аккаунта и железа — TITEL</title>
+<meta name="description" content="Eric Checker: маленькая программа для Windows. Показывает состояние аккаунта — бан, причина, срок — и признаки виртуальной машины на компьютере. Диагностика, а не приговор.">
+<meta name="theme-color" content="#06060a">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+  :root { --bg:#06060a; --panel:#0d0d13; --line:#1c1c26; --line-2:#2a2a36; --text:#e7e7ee; --muted:#8b8b98; --dim:#5c5c68; --blood:#b3151b; --blood-2:#e03535; --ok:#3fae63; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; background:var(--bg); color:var(--text); }
+  body { font-family:"Segoe UI", Roboto, Arial, sans-serif; line-height:1.65; -webkit-font-smoothing:antialiased; }
+  body::after { content:""; position:fixed; inset:0; z-index:2; pointer-events:none; opacity:.5;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/><feColorMatrix type='saturate' values='0'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='.28'/></svg>"); }
+  a { color:inherit; text-decoration:none; }
+  code, pre { font-family:Consolas, "DejaVu Sans Mono", monospace; }
+  header { position:sticky; top:0; z-index:40; background:rgba(6,6,10,.82); backdrop-filter:blur(14px); border-bottom:1px solid var(--line); }
+  header .bar { max-width:1120px; margin:0 auto; padding:14px 22px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.34em; font-size:13px; color:#fff; }
+  .brand i { width:7px; height:7px; background:var(--blood-2); border-radius:50%; box-shadow:0 0 12px var(--blood-2); animation:pulse 2.6s infinite; }
+  @keyframes pulse { 0%,100%{opacity:.35} 50%{opacity:1} }
+  nav a { color:var(--muted); font-size:13.5px; padding:8px 12px; border-radius:8px; transition:.16s; }
+  nav a:hover { color:var(--text); background:rgba(255,255,255,.04); }
+  .wrap { max-width:900px; margin:0 auto; padding:0 22px; position:relative; z-index:3; }
+  h1 { font-size:clamp(24px,4.4vw,38px); letter-spacing:.1em; margin:52px 0 8px; color:#fff; text-shadow:0 0 42px rgba(179,21,27,.3); }
+  h1 span { color:var(--blood-2); }
+  .sub { color:var(--dim); font-size:12px; letter-spacing:.3em; text-transform:uppercase; margin-bottom:30px; }
+  h2 { font-size:19px; letter-spacing:.04em; color:#fff; margin:38px 0 12px; }
+  p { color:var(--muted); font-size:15px; margin:0 0 14px; }
+  p strong { color:var(--text); font-weight:600; }
+  .lead { color:#b9b9c4; font-size:16px; }
+  .cards { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:18px 0 8px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:22px; }
+  .card.main { border-color:#4a1a1c; }
+  .card h3 { margin:0 0 8px; font-size:17px; color:#fff; }
+  .tag { display:inline-block; font-size:10.5px; letter-spacing:.2em; text-transform:uppercase; color:var(--blood-2); border:1px solid #3a1414; border-radius:999px; padding:3px 9px; margin-bottom:12px; }
+  .size { color:var(--dim); font-size:12.5px; font-family:Consolas, monospace; margin:10px 0 14px; word-break:break-all; }
+  .btn { display:inline-block; padding:11px 18px; border-radius:9px; border:1px solid var(--line-2); color:var(--text); font-size:14px; background:#12121a; transition:.16s; }
+  .btn:hover { border-color:#3a3a4a; background:#17171f; }
+  .btn.primary { background:linear-gradient(180deg,#c4191f,#8e1015); border-color:#d2232a; color:#fff; font-weight:600; }
+  .btn.primary:hover { background:linear-gradient(180deg,#d41f26,#9c1218); }
+  .row { display:flex; gap:10px; flex-wrap:wrap; }
+  pre { background:#08080d; border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto; color:#cfcfd8; font-size:13.5px; line-height:1.65; margin:12px 0 16px; }
+  pre .c { color:var(--dim); }
+  ol, ul { color:var(--muted); font-size:15px; padding-left:22px; }
+  ol li, ul li { margin-bottom:10px; }
+  .note { border-left:3px solid var(--blood); background:#0f0a0b; padding:12px 16px; border-radius:0 10px 10px 0; color:var(--muted); font-size:14px; margin:16px 0; }
+  .note b { color:var(--text); }
+  .note.ok { border-left-color:var(--ok); background:#0a0f0b; }
+  table { width:100%; border-collapse:collapse; margin:10px 0 18px; font-size:14.5px; }
+  th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--dim); font-weight:500; width:38%; font-size:13px; letter-spacing:.06em; text-transform:uppercase; }
+  td { color:var(--muted); }
+  .back { display:inline-block; margin:34px 0 60px; color:var(--muted); border-bottom:1px dashed #33333f; font-size:14px; }
+  .back:hover { color:var(--text); }
+  footer { border-top:1px solid var(--line); padding:26px 0; color:var(--dim); font-size:13px; }
+  footer .wrap { display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+  @media (max-width:720px) { .cards { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a class="brand" href="index.html"><i></i>TITEL</a>
+    <nav>
+      <a href="index.html">Главная</a>
+      <a href="index.html#download">Скачать</a>
+      <a href="news.html">Новости</a>
+      <a href="mods.html">Моды</a>
+      <a href="rules.html">Правила</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <h1>ERIC CHECKER<span>.</span></h1>
+  <div class="sub">Windows · .NET Framework 4.x · 25,5 КБ</div>
+
+  <p class="lead">
+    Маленькая программа, которая показывает две вещи: <strong>состояние вашего
+    аккаунта</strong> — есть ли блокировка, за что и до какого числа — и
+    <strong>что видит система на вашем компьютере</strong>: обычное это железо
+    или под ним работает виртуальная машина.
+  </p>
+
+  <div class="cards">
+    <div class="card main">
+      <span class="tag">Скачать</span>
+      <h3>Eric Checker</h3>
+      <p>
+        Один файл, установка не нужна. Запускается, показывает вкладку «Железо»
+        сразу, вкладку «Аккаунт» — после входа.
+      </p>
+      <div class="size">EricChecker.exe · 26 112 байт · SHA-256 ниже</div>
+      <div class="row">
+        <a class="btn primary" href="files/EricChecker.exe" download>Скачать</a>
+        <a class="btn" href="files/EricChecker.exe.sha256" target="_blank" rel="noopener">Контрольная сумма</a>
+      </div>
+    </div>
+    <div class="card">
+      <span class="tag">Важно</span>
+      <h3>Это не банхаммер</h3>
+      <p>
+        Программа <strong>ничего не банит и не разбанивает</strong>. Она только
+        показывает данные. Решение по блокировке принимает человек — по записи
+        экрана, а не по этой программе.
+      </p>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>Windows покажет «Неизвестный издатель».</b> Файл пока не подписан
+    сертификатом подписи кода — он платный и оформляется на ИП или юрлицо.
+    Пока подписи нет, проверяйте SHA-256 (ниже): если он совпал, файл тот самый.
+  </div>
+
+  <h2>Что показывает вкладка «Аккаунт»</h2>
+  <table>
+    <tr><th>Ник и почта</th><td>Какой аккаунт сейчас выбран</td></tr>
+    <tr><th>Блокировка</th><td>Есть или нет, причина, срок или «бессрочно»</td></tr>
+    <tr><th>Что делать</th><td>Обжалование — на сайте, страница <a href="call.html" style="border-bottom:1px dashed #33333f">«Звонок»</a>, пункт 2</td></tr>
+  </table>
+  <p>
+    Вход — тем же паролем, что на сайте и в лаунчере. Пароль проверяется на
+    сервере и никуда не сохраняется; на диск кладётся только зашифрованный
+    токен сессии, и расшифровать его может лишь тот же пользователь Windows на
+    этой машине.
+  </p>
+
+  <h2>Что показывает вкладка «Железо»</h2>
+  <table>
+    <tr><th>Гипервизор</th><td>Работает ли под системой виртуальная машина (CPUID)</td></tr>
+    <tr><th>SMBIOS</th><td>Производитель и модель системы, BIOS, плата — из WMI и из таблицы прошивки</td></tr>
+    <tr><th>Видео и диск</th><td>Названия устройств: у виртуалок там бывает «VMware SVGA», «VBOX HARDDISK»</td></tr>
+    <tr><th>Сеть</th><td>MAC-адреса: у VirtualBox, VMware и QEMU свои префиксы</td></tr>
+    <tr><th>Признаки</th><td>Список того, что нашлось, и честный вывод: «нужна проверка человеком»</td></tr>
+  </table>
+
+  <div class="note">
+    <b>Виртуальная машина — не нарушение.</b> Её ставят, чтобы изолировать игру.
+    А Hyper-V включён на обычном Windows с WSL2, Docker или «Изоляцией ядра» —
+    поэтому признак «гипервизор есть» сам по себе ничего не доказывает.
+  </div>
+
+  <h2>Чего программа не делает</h2>
+  <ul>
+    <li>не читает ваши файлы, документы и переписки;</li>
+    <li>не даёт никому доступ к вашему компьютеру и не требует его;</li>
+    <li>не ставит и не снимает баны, не меняет аккаунт;</li>
+    <li>не работает в фоне и не остаётся после закрытия окна.</li>
+  </ul>
+
+  <h2>Проверить скачанное</h2>
+<pre><span class="c">:: в PowerShell, в папке с файлом</span>
+Get-FileHash .\EricChecker.exe -Algorithm SHA256</pre>
+  <p>Сумма должна совпасть с этой:</p>
+<pre>400315FDF2E4DA554D9B2EAC410EC093C4DA08CC3862C58D4E4D011513833EF1</pre>
+
+  <h2>Если не запускается</h2>
+  <table>
+    <tr><th>«Windows защитила ваш компьютер»</th><td>Это SmartScreen на неподписанный файл. «Подробнее» → «Выполнить в любом случае». Сверьте SHA-256.</td></tr>
+    <tr><th>«Требуется .NET Framework»</th><td>Нужен .NET Framework 4.x. На Windows 10 и 11 он уже есть; на Windows 7 — установите отдельно с сайта Microsoft.</td></tr>
+    <tr><th>«Драйвер недоступен»</th><td>Это не ошибка. Драйвер Cerberus отдаёт сведения о процессоре только при запуске от администратора; без него программа читает то же самое через Windows.</td></tr>
+    <tr><th>«Сессия истекла»</th><td>Войдите заново на вкладке «Аккаунт».</td></tr>
+  </table>
+
+  <h2>Зачем это нужно</h2>
+  <p>
+    Частая ситуация: игрок получает блокировку и уверен, что «ничего не делал».
+    Вместо спора на слово он открывает программу и видит: какой аккаунт, какая
+    причина, какой срок. А на вкладке «Железо» — что система вообще видит,
+    например что он играет из виртуальной машины. Дальше разговор идёт по факту.
+  </p>
+  <p>
+    Порядок обжалования — в <a href="rules.html" style="border-bottom:1px dashed #33333f">правилах</a>,
+    раздел 5. Доступ к вашему компьютеру не запрашивается никогда: только запись
+    экрана, которую вы делаете сами.
+  </p>
+
+  <a class="back" href="index.html">← На главную</a>
+</div>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026 TITEL. Escape From Eric.</div>
+    <div><a href="license.html">Лицензия</a> · <a href="privacy.html">Приватность</a></div>
+  </div>
+</footer>
+</body>
+</html>

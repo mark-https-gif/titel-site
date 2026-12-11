@@ -73,6 +73,18 @@
   .badge.bad { border-color:#5a2020; color:#ff8f8f; }
   .empty { padding:34px; text-align:center; color:var(--dim); font-size:13.5px; }
 
+  /* Апелляции: карточки вместо таблицы — в каждой свой ответ. */
+  .appeal { padding:14px; border-bottom:1px solid var(--line); }
+  .appeal:last-child { border-bottom:none; }
+  .appeal .top { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .appeal .why { color:var(--muted); font-size:12.5px; margin-top:4px; }
+  .appeal textarea {
+    width:100%; min-height:58px; margin-top:8px; background:#08080c; color:var(--text);
+    border:1px solid var(--line-2); border-radius:5px; padding:8px 10px;
+    font:inherit; font-size:13px; resize:vertical;
+  }
+  .appeal .acts { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+
   .modal { position:fixed; inset:0; z-index:80; background:rgba(0,0,0,.72); display:flex; align-items:center; justify-content:center; padding:20px; }
   .modal[hidden] { display:none; }
   .modal-box { width:min(640px,100%); background:var(--panel); border:1px solid var(--line-2); border-radius:8px; padding:24px; }
@@ -121,6 +133,7 @@
       <button class="tab active" data-tab="lobbies" type="button">Лобби</button>
       <button class="tab" data-tab="logins" type="button">Входы</button>
       <button class="tab" data-tab="tokens" type="button">Токены</button>
+      <button class="tab" data-tab="appeals" type="button">Апелляции <span class="badge bad" id="appeals-count" hidden></span></button>
     </div>
 
     <div class="card" id="tab-lobbies">
@@ -145,6 +158,11 @@
         <tbody id="tokens-body"></tbody>
       </table>
       <div class="empty" id="tokens-empty">Токенов нет. Нажми «Смотреть» у любого лобби.</div>
+    </div>
+
+    <div class="card" id="tab-appeals" hidden>
+      <div id="appeals-list"></div>
+      <div class="empty" id="appeals-empty">Апелляций пока нет. Они появятся здесь, когда игрок обжалует бан через звонок на call.html.</div>
     </div>
   </div>
 </div>
@@ -179,6 +197,7 @@
   let me = null;
   let lobbies = [];
   let tokens = [];
+  let appeals = [];
   let channel = null;
 
   function toast(text) {
@@ -251,7 +270,7 @@
 
     gate.hidden = true;
     panel.hidden = false;
-    await Promise.all([loadLobbies(), loadLogins(), loadTokens()]);
+    await Promise.all([loadLobbies(), loadLogins(), loadTokens(), loadAppeals()]);
     subscribe();
   }
 
@@ -281,6 +300,88 @@
       .limit(30);
     tokens = data || [];
     renderTokens();
+  }
+
+  // Апелляции читаем через RPC: RLS на ban_appeals пускает только владельца
+  // заявки, а админ должен видеть все.
+  async function loadAppeals() {
+    const { data, error } = await sb.rpc('admin_appeals_list', { p_limit: 200 });
+    if (error) { toast('Апелляции: ' + error.message); return; }
+    if (!data || !data.ok) {
+      toast('Апелляции: ' + ((data && data.error) || 'нет доступа'));
+      return;
+    }
+    appeals = data.appeals || [];
+    renderAppeals();
+  }
+
+  function banLeft(a) {
+    if (!a.still_banned) return '<span class="badge ok">не забанен</span>';
+    if (!a.ban_until) return '<span class="badge bad">бан навсегда</span>';
+    return '<span class="badge warn">до ' + when(a.ban_until) + '</span>';
+  }
+
+  function renderAppeals() {
+    const box = document.getElementById('appeals-list');
+    const empty = document.getElementById('appeals-empty');
+    const badge = document.getElementById('appeals-count');
+    const fresh = appeals.filter(a => a.status !== 'answered').length;
+
+    badge.textContent = fresh ? String(fresh) : '';
+    badge.hidden = !fresh;
+
+    if (!appeals.length) { box.innerHTML = ''; empty.hidden = false; return; }
+    empty.hidden = true;
+
+    box.innerHTML = appeals.map(a => {
+      const st = a.status === 'answered'
+        ? '<span class="badge ok">отвечено</span>'
+        : '<span class="badge warn">на рассмотрении</span>';
+      const reason = a.ban_reason ? 'Причина: ' + esc(a.ban_reason) : 'Причина не указана';
+      const ans = a.answer ? '<div class="why">Ответ: ' + esc(a.answer) + '</div>' : '';
+
+      // Тип бана решает, как проверять: античит — только через
+      // демонстрацию экрана и запись, без доступа к чужому ПК.
+      const kind = a.kind === 'anticheat'
+        ? '<span class="badge bad">античит</span>'
+        : '<span class="badge">модерация</span>';
+      const how = a.kind === 'anticheat'
+        ? '<div class="why">Проверка: демонстрация экрана + запись игры. Разбан — только если нарушение не подтвердилось.</div>'
+        : '<div class="why">Проверка: по жалобе. Админ решает, снять бан или оставить.</div>';
+
+      return '<div class="appeal">'
+        + '<div class="top"><b>' + esc(a.nick || '—') + '</b>'
+        + '<span class="dim">' + esc(a.login || '') + '</span>'
+        + st + kind + banLeft(a)
+        + '<span class="dim" style="margin-left:auto">' + ago(a.created_at) + '</span></div>'
+        + '<div class="why">' + reason + '</div>'
+        + how
+        + ans
+        + '<textarea data-text="' + a.id + '" placeholder="Ответ игроку — он увидит его в аккаунте">'
+        + esc(a.answer || '') + '</textarea>'
+        + '<div class="acts">'
+        + '<button class="btn small" data-unban="' + a.id + '" type="button">Снять бан</button>'
+        + '<button class="btn small ghost" data-reject="' + a.id + '" type="button">Отклонить</button>'
+        + '</div>'
+        + '</div>';
+    }).join('');
+  }
+
+  async function answerAppeal(id, unban) {
+    const ta = document.querySelector('[data-text="' + id + '"]');
+    let text = ta ? ta.value.trim() : '';
+    if (!text) text = unban ? 'Бан снят по апелляции.' : 'Бан оставлен в силе.';
+
+    const { data, error } = await sb.rpc('admin_appeal_answer', {
+      p_id: Number(id), p_answer: text, p_unban: !!unban
+    });
+    if (error) { toast('Не удалось: ' + error.message); return; }
+    if (!data || !data.ok) {
+      toast('Не удалось: ' + ((data && data.error) || 'отказ'));
+      return;
+    }
+    toast(unban ? 'Бан снят, ответ записан' : 'Отклонено, ответ записан');
+    await loadAppeals();
   }
 
   function renderLobbies() {
@@ -420,13 +521,15 @@
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'login_events' }, () => loadLogins())
       .subscribe();
     setInterval(() => { if (me) loadLobbies(); }, 10000);
+    // Апелляции — опросом: Realtime их не отдаст, RLS пускает только владельца.
+    setInterval(() => { if (me) loadAppeals(); }, 15000);
   }
 
   document.addEventListener('click', (e) => {
     const tab = e.target.closest('.tab');
     if (tab) {
       document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === tab));
-      ['lobbies', 'logins', 'tokens'].forEach(name => {
+      ['lobbies', 'logins', 'tokens', 'appeals'].forEach(name => {
         document.getElementById('tab-' + name).hidden = name !== tab.dataset.tab;
       });
       return;
@@ -443,6 +546,10 @@
     }
     const cm = e.target.closest('[data-cmd]');
     if (cm) { showCmd(cm.dataset.cmd, cm.dataset.code || ''); return; }
+    const un = e.target.closest('[data-unban]');
+    if (un) { answerAppeal(un.dataset.unban, true); return; }
+    const rj = e.target.closest('[data-reject]');
+    if (rj) { answerAppeal(rj.dataset.reject, false); return; }
     if (e.target.id === 'modal-close' || e.target.id === 'modal') {
       document.getElementById('modal').hidden = true;
     }
