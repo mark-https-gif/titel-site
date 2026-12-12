@@ -989,7 +989,7 @@
 
   // Cloudflare Turnstile: почтовый вход защищён капчей (включена в Supabase).
   // Site key публичный, секретный лежит только в дашборде Supabase.
-  const TURNSTILE_SITE_KEY = '0x4AAAAAAGXOxDmuHpgacwlH';
+  const TURNSTILE_SITE_KEY = '0x4AAAAAAGr94ypFrRTMAMFd';
   let turnstileWidget = null;
 
   // --- Геопроверка входа ---
@@ -1362,6 +1362,7 @@
     try {
       turnstileWidget = api.render(box, {
         sitekey: TURNSTILE_SITE_KEY,
+        action: 'auth',
         theme: 'dark',
         language: 'ru',
         size: 'flexible',
@@ -1647,6 +1648,7 @@
       }
       widget = window.turnstile.render(capBox, {
         sitekey: TURNSTILE_SITE_KEY,
+        action: 'auth',
         theme: 'dark',
         callback: function (t) {
           token = t;

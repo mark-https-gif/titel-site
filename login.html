@@ -209,7 +209,7 @@
   const NEXT = safeNext(new URLSearchParams(location.search).get('next'));
 
   // Cloudflare Turnstile: почтовый вход защищён капчей (она включена в Supabase).
-  const TURNSTILE_SITE_KEY = '0x4AAAAAAGXOxDmuHpgacwlH';
+  const TURNSTILE_SITE_KEY = '0x4AAAAAAGr94ypFrRTMAMFd';
   let turnstileWidget = null;
   let captchaToken = '';
   let codeTimer = null;
@@ -314,6 +314,7 @@
     try {
       turnstileWidget = api.render(box, {
         sitekey: TURNSTILE_SITE_KEY,
+        action: 'auth',
         theme: 'dark',
         language: 'ru',
         callback: function (t) { captchaToken = t; turnstileFails = 0; },

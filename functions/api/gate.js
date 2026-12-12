@@ -173,6 +173,30 @@ export async function onRequestPost(context) {
     return json({ ok: false, error: "captcha", ray }, 403);
   }
 
+  // ---- токен настоящий: проверяем, что он от нашей страницы --------------
+  // action задаёт страница при отрисовке виджета (data-action / action в
+  // render). Если Cloudflare его вернул, он обязан совпасть. Пустой action
+  // значит, что страница отрисовала виджет без action — так бывает со
+  // старым кэшем браузера; не запираем за это сайт, но пишем в лог.
+  const action = String(verdict.action || "");
+  if (action && action !== "gate") {
+    console.log("[gate] " + ray + " action: " + action);
+    return json({ ok: false, error: "captcha", ray }, 403);
+  }
+  if (!action) console.log("[gate] " + ray + " action: пусто (старая страница?)");
+
+  // Домен проверяем только если список задан в переменных Cloudflare.
+  // Пустой TURNSTILE_HOSTNAMES = проверку домена не включаем: иначе легко
+  // запереть сайт из-за забытой запятой.
+  const hosts = String(env.TURNSTILE_HOSTNAMES || "")
+    .split(",")
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+  if (hosts.length && !hosts.includes(String(verdict.hostname || "").toLowerCase())) {
+    console.log("[gate] " + ray + " hostname: " + verdict.hostname);
+    return json({ ok: false, error: "captcha", ray }, 403);
+  }
+
   const exp = Math.floor(Date.now() / 1000) + PASS_TTL;
   const sig = await sign(exp, ray, env);
   console.log("[gate] " + ray + " ok");
