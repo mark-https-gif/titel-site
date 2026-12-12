@@ -261,10 +261,9 @@
     return raw;
   }
 
-  // Проверка отключена (12.12.2026): секрет Turnstile на сервере неверный,
-  // и шлюз запирал весь сайт. Пока так — страница сразу отправляет дальше.
+  // Проверка включена: TURNSTILE_SECRET на сервере рабочий (проверено 12.12.2026).
   // ?preview=1 оставляем, чтобы страницу можно было посмотреть глазами.
-  var GATE_OFF = true;
+  var GATE_OFF = false;
   if (GATE_OFF && !/[?&]preview=1(&|$)/.test(location.search)) {
     location.replace(nextUrl());
     return;
