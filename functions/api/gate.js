@@ -165,9 +165,14 @@ export async function onRequestPost(context) {
     // Ошибка настройки — наша вина, но пускать всех нельзя: именно так
     // шлюз однажды и открылся настежь. Отдаём config, страница показывает
     // код проверки и просит написать нам.
+    //
+    // codes отдаём наружу: по ним видно, что именно сломалось —
+    // invalid-hostname (домен не добавлен в виджет) или
+    // invalid-input-secret (в переменных Cloudflare лежит не тот секрет).
+    // Без этого «проблема на нашей стороне» ничего не говорит.
     if (list.includes("invalid-hostname") || list.includes("invalid-input-secret")) {
-      console.log("[gate] " + ray + " config: " + why);
-      return json({ ok: false, error: "config", ray }, 503);
+      console.log("[gate] " + ray + " config: " + why + " host=" + (verdict.hostname || "?"));
+      return json({ ok: false, error: "config", ray, codes: why, host: verdict.hostname || "" }, 503);
     }
     console.log("[gate] " + ray + " captcha: " + why);
     return json({ ok: false, error: "captcha", ray }, 403);
