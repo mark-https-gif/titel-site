@@ -189,7 +189,6 @@
 
   var COOKIE = 'efe_gate';
   var LAST_KEY = 'efe_gate_last';
-  var IDLE_MS = 5 * 60 * 1000;
   // Куда отправить человека, если проверка сломалась не по его вине.
   var CONTACT = 'Telegram @titel_official';
 
@@ -262,6 +261,15 @@
     return raw;
   }
 
+  // Проверка отключена (12.12.2026): секрет Turnstile на сервере неверный,
+  // и шлюз запирал весь сайт. Пока так — страница сразу отправляет дальше.
+  // ?preview=1 оставляем, чтобы страницу можно было посмотреть глазами.
+  var GATE_OFF = true;
+  if (GATE_OFF && !/[?&]preview=1(&|$)/.test(location.search)) {
+    location.replace(nextUrl());
+    return;
+  }
+
   // На своём компьютере проверка не нужна и пройти её нельзя: Cloudflare
   // не признаёт 127.0.0.1 для боевого виджета. Сразу уводим на страницу,
   // но с ?preview=1 оставляем — так страницу можно посмотреть глазами.
@@ -280,20 +288,9 @@
   var API = '/api/gate';
   var FALLBACK = SUPABASE_URL + '/functions/v1/site-gate';
 
-  // Есть ли серверный шлюз. На Cloudflare Pages функция /api/gate отвечает
-  // JSON даже на пустой токен; на статическом хостинге будет 404/405. От
-  // этого зависит, можно ли ставить пропуск своей рукой: на Cloudflare
-  // сервер сверит подпись и самодельную cookie не примет — и выйдет карусель.
-  var serverGate = false;
-  fetch(API, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: '{"token":"probe","id":"000000"}'
-  }).then(function (r) {
-    return r.json().catch(function () { return null; }).then(function (j) {
-      if (j && typeof j.ok === 'boolean') serverGate = true;
-    });
-  }).catch(function () {});
+  // Есть ли серверный шлюз, больше не спрашиваем отдельным запросом:
+  // пропуск всё равно выдаёт только сервер, а его ответ (или 404 на
+  // статическом хостинге) виден прямо в submit().
 
   function say(text, bad) {
     status.textContent = text || '';
@@ -329,10 +326,15 @@
           box.innerHTML = '';
           widgetErrors++;
           // Один сбой — пробуем ещё раз. Второй — значит, виджет здесь
-          // не работает (например, домен не разрешён в Cloudflare), и
-          // запирать посетителя из-за этого нельзя.
+          // не работает (домен не разрешён в Cloudflare, блокировщик,
+          // приватный браузер). Раньше в этом месте человека ПУСКАЛИ
+          // без проверки — из-за этого шлюз и открывался настежь.
+          // Теперь честно говорим и оставляем код проверки.
           if (widgetErrors >= 2) {
-            bypass(null);
+            failClosed(
+              'Проверка не загрузилась. Обнови страницу или открой сайт в другом браузере. ' +
+              'Если не помогает — напиши в ' + CONTACT + ' и укажи код ниже.'
+            );
             return;
           }
           setTimeout(draw, 1200);
@@ -358,7 +360,12 @@
   setTimeout(function () {
     if (busy) return;
     if (box.querySelector('iframe')) return;
-    bypass(null);
+    // Рамка не появилась — проверку пройти нельзя. Пускать без неё нельзя
+    // тем более: раньше это был второй способ обойти шлюз.
+    failClosed(
+      'Проверка не загрузилась. Скорее всего её блокирует расширение или ' +
+      'приватный режим браузера. Обнови страницу или открой сайт в другом браузере.'
+    );
   }, 15000);
   // Cloudflare может подгрузиться позже, чем сработает onload в кэше.
   if (!window.efeTurnstileReady) {
@@ -396,87 +403,68 @@
     var body = JSON.stringify({ token: token, id: checkId });
 
     // Сначала своя функция на Cloudflare Pages (/api/gate): она проверяет
-    // токен и ставит пропуск в cookie на сервере — подделать его из
-    // консоли нельзя, сервер сверяет подпись. Если функции нет (GitHub
-    // Pages, локально) — запасной путь через Supabase.
-    var fromApi = true;
+    // токен и подписывает пропуск. Если функции нет (GitHub Pages,
+    // локально) — запасной путь через Supabase.
     post(API, body)
       .then(function (res) {
-        if (res === null) {
-          fromApi = false;
-          return post(FALLBACK, body);
-        }
+        if (res === null) return post(FALLBACK, body);
         return res;
       })
       .then(function (res) {
         if (!res) throw new Error('no-answer');
         if (!res.ok) {
           var code = res.error;
-          // Проверка сломана на нашей стороне — это не вина посетителя.
-          if (code === 'config' || code === 'network' || code === 'cloudflare') {
-            if (fromApi) {
-              // На Cloudflare без рабочей проверки сервер сам не пустит,
-              // а поддельная cookie только зациклит переходы. Честно
-              // говорим, что делать.
-              if (res.ray) rayEl.textContent = res.ray;
-              say('Проверка не настроена на сервере. Напиши в ' + CONTACT + ', код проверки — ниже.');
-              busy = false;
-              return;
-            }
-            bypass(res);
+          // Проверка сломана на нашей стороне — это не вина посетителя,
+          // но и пропускать его нельзя: именно такие «мягкие» ветки и
+          // открывали шлюз настежь. Говорим код и что делать.
+          if (code === 'config') {
+            if (res.ray) rayEl.textContent = res.ray;
+            failClosed(
+              'Проверка не настроена на сервере — проблема на нашей стороне. ' +
+              'Напиши в ' + CONTACT + ', код проверки — ниже.'
+            );
+            return;
+          }
+          if (code === 'network' || code === 'cloudflare') {
+            if (res.ray) rayEl.textContent = res.ray;
+            failClosed('Проверка сейчас недоступна. Попробуй ещё раз через минуту.');
             return;
           }
           fail(res);
           return;
         }
 
-        if (fromApi) {
-          // Cookie уже поставил сервер: подпись считается его ключом,
-          // отсюда её не подделать.
-          try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch (e) {}
-          if (res.ray) rayEl.textContent = res.ray;
-          say('Проверка пройдена. Переходим…');
-          go(nextUrl());
-          return;
-        }
-
-        // Запасной путь: подпись пришла в ответе, ставим cookie сами.
-        setCookie(COOKIE, res.exp + '.' + res.ray + '.' + res.sig, Math.max(60, res.exp - Math.floor(Date.now() / 1000)));
+        // Пропуск подписан сервером. Ставим cookie сами (на Cloudflare её
+        // параллельно ставит и функция) и запоминаем в этой вкладке, чтобы
+        // gate.js не спрашивал подтверждение на каждой странице.
+        if (!res.sig || !res.exp || !res.ray) throw new Error('no-pass');
+        var pass = res.exp + '.' + res.ray + '.' + res.sig;
+        setCookie(COOKIE, pass, Math.max(60, res.exp - Math.floor(Date.now() / 1000)));
+        try { sessionStorage.setItem('efe_gate_ok', pass); } catch (e) {}
         try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch (e) {}
         if (res.ray) rayEl.textContent = res.ray;
         say('Проверка пройдена. Переходим…');
         go(nextUrl());
       })
       .catch(function () {
-        // Сеть не дошла. На статике пускаем; на Cloudflare сервер сам
-        // не пустит, поэтому остаёмся на странице.
-        if (fromApi) {
-          say('Сеть недоступна. Попробуй ещё раз.');
-          busy = false;
-          return;
-        }
-        bypass(null);
+        // Сеть не дошла до сервера проверки. Пускать «за компанию» нельзя:
+        // именно так шлюз и открывался настежь. Остаёмся на странице с
+        // понятным текстом и кодом проверки.
+        failClosed('Сеть недоступна. Проверь соединение и попробуй ещё раз.');
       });
   }
 
-  // Проверку выполнить невозможно (наша сторона). На статическом хостинге
-  // пускаем на 5 минут и говорим об этом прямо. На Cloudflare так нельзя:
-  // пропуск подписывает сервер, самодельная cookie там не примется — и
-  // человек попадёт в бесконечную карусель. Поэтому честно говорим и
-  // оставляем код проверки.
-  function bypass(res) {
-    if (serverGate) {
-      if (res && res.ray) rayEl.textContent = res.ray;
-      busy = false;
-      say('Проверка сейчас недоступна. Попробуй позже, а если не пройдёт — напиши в ' + CONTACT + ', код ' + checkId + '.');
-      return;
+  // Проверку выполнить невозможно. Никаких пропусков «на время»: пропуск
+  // подписывает только сервер, а самодельную cookie он всё равно не
+  // примет — получилась бы карусель переходов. Поэтому показываем причину
+  // и код проверки, по нему находим запись в логе функции.
+  function failClosed(text) {
+    busy = false;
+    var id = (rayEl.textContent || '').trim();
+    say(text + (id && id !== '—' ? ' Код проверки: ' + id : ''), true);
+    if (widget !== null && window.turnstile) {
+      try { window.turnstile.reset(widget); } catch (e) {}
     }
-    var exp = Math.floor(Date.now() / 1000) + 300;
-    setCookie(COOKIE, exp + '..offline', 300);
-    try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch (e) {}
-    if (res && res.ray) rayEl.textContent = res.ray;
-    say('Проверка сейчас недоступна — пускаем без неё.');
-    setTimeout(function () { go(nextUrl()); }, 700);
   }
 
   function fail(res) {
@@ -495,19 +483,26 @@
     }
   }
 
-  // Уже есть свежий пропуск — второй раз не мучаем. На режим предпросмотра
-  // (?preview=1) не действует: иначе страницу не посмотреть глазами.
+  // Уже есть пропуск, и он уже подтверждён сервером в этой вкладке — второй
+  // раз не мучаем. Просто «срок в будущем» больше не повод пропускать:
+  // раньше именно так cookie, нарисованная в консоли, и открывала сайт.
   var preview = /[?&]preview=1(&|$)/.test(location.search);
+  var loop = /[?&]loop=1(&|$)/.test(location.search);
+  if (loop) {
+    say(
+      'Проверка не срабатывает: выданный пропуск не принимается. Пройди её ' +
+      'ещё раз, а если снова вернёт сюда — напиши в ' + CONTACT + ' и укажи код ниже.',
+      true
+    );
+  }
   var m = document.cookie.match(/(?:^|;\s*)efe_gate=([^;]*)/);
-  if (m && !preview) {
-    var exp = parseInt(decodeURIComponent(m[1]).split('.')[0], 10);
-    if (exp && exp * 1000 > Date.now() + 30000) {
-      var last = 0;
-      try { last = Number(localStorage.getItem(LAST_KEY)) || 0; } catch (e) {}
-      if (!last || Date.now() - last <= IDLE_MS) {
-        try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch (e) {}
-        go(nextUrl());
-      }
+  if (m && !preview && !loop) {
+    var savedPass = decodeURIComponent(m[1]);
+    var confirmed = '';
+    try { confirmed = sessionStorage.getItem('efe_gate_ok') || ''; } catch (e) {}
+    if (confirmed && confirmed === savedPass) {
+      try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch (e) {}
+      go(nextUrl());
     }
   }
 })();

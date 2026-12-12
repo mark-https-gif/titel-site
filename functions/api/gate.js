@@ -1,12 +1,23 @@
-// Выдача пропуска после проверки Cloudflare Turnstile.
+// Выдача и проверка пропуска после Cloudflare Turnstile (Cloudflare Pages).
 //
 // Страница gate.html присылает сюда токен виджета. Функция проверяет его
 // секретом TURNSTILE_SECRET (живёт в переменных Cloudflare, в браузер не
-// попадает), подписывает пропуск и ставит его в HttpOnly-cookie. Читать
-// cookie из JS нельзя — и не нужно: её проверяет _middleware.js.
+// попадает), подписывает пропуск и ставит его в cookie. Читать cookie из
+// JS можно — но не нужно: подпись проверяет _middleware.js, а страницы
+// дополнительно спрашивают action "verify" (см. ниже) — так подделанная
+// из консоли cookie не даёт ничего.
+//
+// Формат пропуска и ключ подписи совпадают с _middleware.js, иначе сервер
+// и страница не поймут друг друга.
 
 const COOKIE = "efe_gate";
 const PASS_TTL = 60 * 60;
+
+// Проверка готового пропуска дешевле выдачи (без похода в Cloudflare),
+// поэтому лимит выше: человек открывает 60 страниц в час.
+const VERIFY_MAX = 120;
+const RATE_WINDOW = 10 * 60 * 1000;
+const verifies = new Map();
 
 function json(body, status) {
   return new Response(JSON.stringify(body), {
@@ -22,12 +33,31 @@ function hex(buf) {
   return s;
 }
 
-async function sign(exp, ray, env) {
+async function keyFor(env, usage) {
   const secret = env.GATE_KEY || env.TURNSTILE_SECRET || "";
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("efe-gate|" + secret));
-  const key = await crypto.subtle.importKey("raw", digest, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return crypto.subtle.importKey("raw", digest, { name: "HMAC", hash: "SHA-256" }, false, [usage]);
+}
+
+async function sign(exp, ray, env) {
+  const key = await keyFor(env, "sign");
   const data = new TextEncoder().encode("v1|" + exp + "|" + ray);
   return hex(await crypto.subtle.sign("HMAC", key, data));
+}
+
+async function verifyPass(exp, ray, sig, env) {
+  try {
+    const key = await keyFor(env, "verify");
+    const data = new TextEncoder().encode("v1|" + exp + "|" + ray);
+    return await crypto.subtle.verify(
+      "HMAC",
+      key,
+      Uint8Array.from(sig.match(/../g).map((h) => parseInt(h, 16))),
+      data,
+    );
+  } catch {
+    return false;
+  }
 }
 
 function newRay() {
@@ -36,20 +66,68 @@ function newRay() {
   return hex(b);
 }
 
+function rateLimited(ip) {
+  const now = Date.now();
+  const list = (verifies.get(ip) || []).filter((t) => now - t < RATE_WINDOW);
+  if (list.length >= VERIFY_MAX) {
+    verifies.set(ip, list);
+    return true;
+  }
+  list.push(now);
+  verifies.set(ip, list);
+  if (verifies.size > 5000) {
+    for (const [k, v] of verifies) {
+      if (!v.length || now - v[v.length - 1] > RATE_WINDOW) verifies.delete(k);
+    }
+  }
+  return false;
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
 
+  let body = {};
+  try {
+    body = await request.json();
+  } catch {
+    const ray0 = newRay();
+    console.log("[gate] " + ray0 + " body: не JSON");
+    return json({ ok: false, error: "body", ray: ray0 }, 400);
+  }
+
+  // ---- проверка готового пропуска -------------------------------------
+  const check = String(body?.verify ?? "").trim();
+  if (check) {
+    const ip = request.headers.get("cf-connecting-ip") || "";
+    if (ip && rateLimited(ip)) return json({ ok: false, error: "rate" }, 429);
+
+    const parts = check.split(".");
+    if (parts.length !== 3) return json({ ok: false, error: "pass" }, 403);
+
+    const exp = parseInt(parts[0], 10);
+    const ray = parts[1];
+    const sig = parts[2];
+    if (!exp || !ray || !sig) return json({ ok: false, error: "pass" }, 403);
+    if (!/^[0-9a-f]{6,16}$/.test(ray) || !/^[0-9a-f]{64}$/.test(sig))
+      return json({ ok: false, error: "pass" }, 403);
+
+    const now = Math.floor(Date.now() / 1000);
+    if (exp <= now + 30) return json({ ok: false, error: "pass" }, 403);
+    if (exp > now + PASS_TTL + 300) return json({ ok: false, error: "pass" }, 403);
+
+    if (!(await verifyPass(exp, ray, sig, env))) return json({ ok: false, error: "pass" }, 403);
+    return json({ ok: true, exp }, 200);
+  }
+
+  // ---- выдача нового пропуска -----------------------------------------
   let token = "";
   let ray = "";
   try {
-    const body = await request.json();
     token = String(body?.token ?? "").trim();
     const given = String(body?.id ?? "").trim().toLowerCase();
     ray = /^[0-9a-f]{6,16}$/.test(given) ? given : "";
   } catch {
-    ray = newRay();
-    console.log("[gate] " + ray + " body: не JSON");
-    return json({ ok: false, error: "body", ray }, 400);
+    ray = "";
   }
   if (!ray) ray = newRay();
 
@@ -84,7 +162,9 @@ export async function onRequestPost(context) {
   if (!verdict.success) {
     const list = verdict["error-codes"] || [];
     const why = list.join(",") || "?";
-    // Ошибка настройки — наша вина: клиент в этом случае пускает.
+    // Ошибка настройки — наша вина, но пускать всех нельзя: именно так
+    // шлюз однажды и открылся настежь. Отдаём config, страница показывает
+    // код проверки и просит написать нам.
     if (list.includes("invalid-hostname") || list.includes("invalid-input-secret")) {
       console.log("[gate] " + ray + " config: " + why);
       return json({ ok: false, error: "config", ray }, 503);
@@ -97,14 +177,14 @@ export async function onRequestPost(context) {
   const sig = await sign(exp, ray, env);
   console.log("[gate] " + ray + " ok");
 
-  return new Response(JSON.stringify({ ok: true, exp, ray }), {
+  return new Response(JSON.stringify({ ok: true, exp, ray, sig }), {
     status: 200,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
       // Без HttpOnly: клиентский сторож (gate.js) должен видеть пропуск,
-      // иначе он будет гонять человека по кругу. Подделать пропуск нельзя
-      // все равно — сервер сверяет подпись.
+      // иначе он будет гонять человека по кругу. Подделать пропуск нельзя —
+      // подпись сверяет этот же обработчик (action "verify").
       "Set-Cookie":
         COOKIE + "=" + encodeURIComponent(exp + "." + ray + "." + sig) +
         "; Path=/; Max-Age=" + PASS_TTL + "; Secure; SameSite=Lax",

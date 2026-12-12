@@ -16,12 +16,24 @@
 
 const COOKIE = "efe_gate";
 
-// Страницы, доступные без проверки: сам шлюз и юридические документы
-// (на них ведут ссылки из лаунчера и магазинов).
+// Главный выключатель шлюза. 12.12.2026 выключен: TURNSTILE_SECRET на сервере
+// неверный, и fail-closed шлюз запирал сайт целиком. Сайт важнее проверки —
+// вернём true, когда секрет заработает.
+const GATE_ENABLED = false;
+
+// Страницы, доступные без проверки: сам шлюз, юридические документы (на них
+// ведут ссылки из лаунчера и магазинов), правила и поддержка (call.html):
+// человек идёт туда, когда что-то сломалось, и проверка там только мешает.
 //
 // В списке обе формы адреса: Cloudflare Pages отдаёт /gate.html как /gate
 // (308 без .html), и если знать только одну форму, шлюз зациклится на себе.
-const FREE = ["/gate", "/gate.html", "/license", "/license.html", "/privacy", "/privacy.html"];
+const FREE = [
+  "/gate", "/gate.html",
+  "/license", "/license.html",
+  "/privacy", "/privacy.html",
+  "/rules", "/rules.html",
+  "/call", "/call.html",
+];
 
 function isFree(pathname) {
   const p = pathname.replace(/\/+$/, "") || "/";
@@ -75,11 +87,12 @@ async function passOk(request, env) {
   }
 }
 
-// Один раз на изолят проверяем, что секрет вообще рабочий. Cloudflare
-// отличает «плохой токен» от «неверный секрет»: на заведомо мусорный токен
-// с рабочим секретом приходит invalid-input-response, а с неверным —
-// invalid-input-secret. Если секрет неверный, проверку не пройдёт НИКТО,
-// и запирать из-за этого сайт нельзя — пускаем всех и кричим в лог.
+// Раньше здесь была «страховка»: если секрет неверный — пускаем всех, чтобы
+// не запереть сайт. На практике это превращало шлюз в украшение: ровно так
+// сайт и открылся настежь при неверном TURNSTILE_SECRET. Теперь решение
+// принимается один раз и в обратную сторону: секрет неверный — сайт закрыт,
+// в лог пишется причина, а включить всех можно только осознанно, поставив
+// GATE_OFF=1 в переменных Cloudflare.
 let secretOk = null;
 let secretOkFor = "";
 async function configOk(env) {
@@ -97,10 +110,12 @@ async function configOk(env) {
     const codes = v["error-codes"] || [];
     secretOk = !codes.includes("invalid-input-secret");
   } catch {
-    // Сеть до Cloudflare не ответила — не повод открывать сайт настежь.
-    secretOk = true;
+    // Сеть до Cloudflare не ответила — считаем, что проверить не можем.
+    // Это не «секрет плохой»: не кэшируем результат и не пускаем всех.
+    return true;
   }
-  if (!secretOk) console.log("[gate] config: TURNSTILE_SECRET неверный — шлюз пропускает всех");
+  if (!secretOk)
+    console.log("[gate] config: TURNSTILE_SECRET неверный — шлюз закрыт, нужен Secret Key");
   return secretOk;
 }
 
@@ -108,12 +123,27 @@ export async function onRequest(context) {
   const { request, env, next } = context;
   const url = new URL(request.url);
 
+  // Шлюз выключен — отдаём всё как есть.
+  if (!GATE_ENABLED) return next();
+
   // Аварийный выключатель: одна переменная в Cloudflare — и шлюз пропускает
   // всех. Нужен, если проверка сломалась: сайт важнее проверки.
   if (env.GATE_OFF === "1") return next();
 
-  // Без секрета проверить токен нечем — запирать из-за этого сайт нельзя.
-  if (!env.TURNSTILE_SECRET) return next();
+  // Без секрета проверить токен нечем. Пускать всех молча нельзя — это
+  // ровно та дыра, из-за которой шлюз и открывался. Отдаём страницу шлюза:
+  // на ней видно код проверки и написано, куда писать.
+  if (!env.TURNSTILE_SECRET) {
+    console.log("[gate] config: нет TURNSTILE_SECRET — проверка невозможна");
+    const back0 = url.pathname + url.search;
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: "/gate?next=" + encodeURIComponent(back0),
+        "Cache-Control": "no-store",
+      },
+    });
+  }
 
   // Страницы, которые отдаются без проверки.
   if (isFree(url.pathname)) return next();
@@ -126,7 +156,20 @@ export async function onRequest(context) {
 
   if (await passOk(request, env)) return next();
 
-  if (!(await configOk(env))) return next();
+  // Секрет неверный — проверку пройти не может никто. Раньше здесь стояло
+  // `return next()`, то есть пропуск всех: шлюз открывался настежь, и это
+  // не гипотеза — так и случилось. Теперь человек попадает на шлюз, видит
+  // код проверки и пишет нам, а в лог идёт понятная причина.
+  if (!(await configOk(env))) {
+    const backCfg = url.pathname + url.search;
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: "/gate?next=" + encodeURIComponent(backCfg) + "&loop=1",
+        "Cache-Control": "no-store",
+      },
+    });
+  }
 
   const back = url.pathname + url.search;
   return new Response(null, {
