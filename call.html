@@ -175,6 +175,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="session.js"></script>
+<script src="voice-call.js"></script>
 <script>
   const SUPABASE_URL = 'https://fgzngrvhahgigwnygerq.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_YYOatwvrCGIMRC8SMG9DYw_x9f5FZWj';
@@ -315,6 +316,13 @@
   let inTransfer = false;
   let menuRepeats = 0;    // повтор меню разрешён один раз
   let user = null;
+
+  // Голосовой сервер: сюда сайт отправляет вызов и через него говорит.
+  // HTTPS обязателен — со страницы https браузер блокирует http-запросы.
+  const VOICE_SERVER = 'https://pal-encryption-configured-tobacco.trycloudflare.com';
+
+  // Текущий разговор с сотрудником. null — разговора нет.
+  let voice = null;
 
   let silenceTimer = null;
   let transferTimers = [];
@@ -610,6 +618,14 @@
     clearSilence();
     clearTransfer();
     stopVoice();
+
+    // Разговор с сотрудником: гасим звук и говорим серверу, что трубку
+    // положили — иначе собеседник остался бы на линии.
+    if (voice) {
+      voice.hangup();
+      voice = null;
+    }
+
     if (tick) { clearInterval(tick); tick = null; }
     setKeys(false);
     callBtn.disabled = false;
@@ -680,10 +696,9 @@
     ringGain = null;
   }
 
-  // Пункт «0» — связь с сотрудником. Сотрудника на линии нет, и это
-  // слышно: два гудка → «компания не принимает звонки» → три гудка →
-  // отбой. Никакого синтеза и никакого предупреждения о записи: разговор
-  // не записывается, потому что его никто не принимает.
+  // Пункт «0» — настоящий звонок сотруднику. Сайт создаёт вызов на
+  // голосовом сервере, играет гудки, ждёт ответа. Если ответили —
+  // включается звук в обе стороны. Если никто не взял — три гудка и отбой.
   function startStaffTransfer() {
     if (!inCall || inTransfer) return;
     clearSilence();
@@ -691,22 +706,96 @@
     var my = seq;
     setStatus('Соединяем с сотрудником…', 'wait');
 
-    staffRings(STAFF_RINGS_BEFORE, function () {
-      if (!inCall || seq !== my) return;
-      setStatus('Сотрудник недоступен', 'wait');
-      speakKey('operatorUnavailable').then(function (res) {
-        if (res === 'cancelled') return;
+    voice = new window.CallVoice({
+      server: VOICE_SERVER,
+      onState: function (s) {
         if (!inCall || seq !== my) return;
-        staffRings(STAFF_RINGS_AFTER, function () {
-          if (!inCall || seq !== my) return;
-          // Небольшая пауза после последнего гудка, затем сброс.
-          transferTimers.push(setTimeout(function () {
+        if (s === 'lost') setStatus('Связь с сотрудником прервалась', 'wait');
+      },
+      onLevel: function (level) {
+        // Сотрудник говорит — подсвечиваем статус.
+        if (level > 0.2) setStatus('Сотрудник говорит', 'on');
+      }
+    });
+
+    // Первые гудки идут, пока сервер ищет сотрудника.
+    staffRings(1, function () {});
+
+    voice.start(whoEl && whoEl.textContent ? 'Посетитель сайта' : 'Гость', 'Поддержка')
+      .then(function (r) {
+        if (!inCall || seq !== my) {
+          voice.hangup();
+          return;
+        }
+
+        if (!r.staff) {
+          // На связи никого нет: честно говорим и кладём трубку.
+          stopRingback();
+          setStatus('Сотрудник недоступен', 'wait');
+          speakKey('operatorUnavailable').then(function () {
             if (!inCall || seq !== my) return;
-            hangup(true);
-          }, 400));
+            staffRings(STAFF_RINGS_AFTER, function () {
+              if (!inCall || seq !== my) return;
+              transferTimers.push(setTimeout(function () {
+                if (!inCall || seq !== my) return;
+                hangup(true);
+              }, 400));
+            });
+          });
+          return;
+        }
+
+        setStatus('Идёт вызов…', 'wait');
+
+        voice.waitAnswer(function (login) {
+          if (!inCall || seq !== my) {
+            voice.hangup();
+            return;
+          }
+
+          clearTransfer();
+          setStatus('Соединяем…', 'wait');
+
+          voice.connect().then(function () {
+            if (!inCall || seq !== my) {
+              voice.hangup();
+              return;
+            }
+            setStatus('Разговор с сотрудником', 'on');
+            connectedAt = connectedAt || Date.now();
+          }, function (err) {
+            setStatus('Микрофон недоступен', 'wait');
+            say('Не удалось включить микрофон. Разрешите доступ в браузере.');
+            setTimeout(function () {
+              if (seq === my) hangup(true);
+            }, 4000);
+          });
+        }, function (why) {
+          if (!inCall || seq !== my) return;
+
+          if (why === 'rejected') {
+            setStatus('Сотрудник отклонил звонок', 'wait');
+          } else {
+            setStatus('Сотрудник недоступен', 'wait');
+          }
+
+          staffRings(STAFF_RINGS_AFTER, function () {
+            if (!inCall || seq !== my) return;
+            transferTimers.push(setTimeout(function () {
+              if (!inCall || seq !== my) return;
+              hangup(true);
+            }, 400));
+          });
+        });
+      })
+      .catch(function (e) {
+        if (!inCall || seq !== my) return;
+        setStatus('Сервер недоступен', 'wait');
+        speakKey('operatorUnavailable').then(function () {
+          if (!inCall || seq !== my) return;
+          hangup(true);
         });
       });
-    });
   }
 
   // Гудки: count штук, затем callback. Во время гудков любая клавиша
