@@ -1,16 +1,17 @@
-// Callback itch.io OAuth (implicit flow).
+// Callback itch.io OAuth.
 //
-// GET возвращает маленькую HTML-страницу: itch.io кладёт access_token в
-// #access_token (фрагмент не уходит на сервер), поэтому страница сама
-// читает его из location.hash и отправляет POST сюда же. POST проверяет
-// токен через API itch.io, узнаёт профиль и ставит подписанную cookie.
+// GET возвращает маленькую HTML-страницу. При implicit-потоке itch.io кладёт
+// access_token в #access_token (фрагмент не уходит на сервер) — страница сама
+// читает его из location.hash. При code flow токен приходит в ?code=...
+// Страница отправляет POST сюда же, сервер проверяет токен/код через API
+// itch.io, узнаёт профиль и ставит подписанную cookie.
 import {
+  exchangeItchCode,
   fetchItchProfile,
   json,
   sessionCookie,
   sessionSecretAvailable,
   signSession,
-  siteOrigin,
 } from "../_itch.js";
 
 function callbackPage() {
@@ -49,11 +50,13 @@ function callbackPage() {
     NOTE.textContent = 'Сейчас вернём на страницу заявки.';
   }
 
-  var params = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
-  var token = params.get('access_token') || '';
-  var err = params.get('error') || '';
+  var query = new URLSearchParams(window.location.search || '');
+  var hash = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+  var code = query.get('code') || '';
+  var token = hash.get('access_token') || '';
+  var err = query.get('error') || hash.get('error') || '';
   if (err) { done('denied'); return; }
-  if (!token) { done('denied'); return; }
+  if (!code && !token) { done('denied'); return; }
 
   // Токен больше не нужен в адресной строке.
   try { window.history.replaceState({}, '', window.location.pathname); } catch (e) {}
@@ -62,18 +65,22 @@ function callbackPage() {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ access_token: token })
+    body: JSON.stringify(code ? { code: code } : { access_token: token })
   }).then(function (r) {
     return r.json().then(function (d) { return { status: r.status, data: d }; });
   }).then(function (res) {
     if (res.status === 200 && res.data && res.data.ok) {
       done('ok');
     } else {
-      done('profile');
+      done(res.data && res.data.error === 'config' ? 'config' : 'profile');
     }
   }).catch(function () {
     text('Не удалось связаться с сервером.');
-    NOTE.innerHTML = '<a href="/beta.html">Вернуться на страницу заявки</a>';
+    NOTE.textContent = '';
+    var a = document.createElement('a');
+    a.href = '/beta.html';
+    a.textContent = 'Вернуться на страницу заявки';
+    NOTE.appendChild(a);
   });
 })();
 </script>
@@ -106,8 +113,13 @@ export async function onRequestPost({ request, env }) {
     return json({ ok: false, error: "body" }, 400);
   }
 
-  const token = String(body?.access_token ?? "").trim();
-  if (!token || token.length < 10 || token.length > 200) {
+  const code = String(body?.code ?? "").trim();
+  const tokenInput = String(body?.access_token ?? "").trim();
+
+  if (!code && (!tokenInput || tokenInput.length < 10 || tokenInput.length > 200)) {
+    return json({ ok: false, error: "token" }, 400);
+  }
+  if (code && (code.length < 5 || code.length > 500)) {
     return json({ ok: false, error: "token" }, 400);
   }
 
@@ -116,7 +128,19 @@ export async function onRequestPost({ request, env }) {
     return json({ ok: false, error: "config" }, 500);
   }
 
-  const user = await fetchItchProfile(token);
+  let token = tokenInput;
+  let user = null;
+  if (code) {
+    const exchanged = await exchangeItchCode(code, request, env);
+    if (!exchanged) {
+      console.log("[itch] не удалось обменять code (проверьте ITCH_CLIENT_SECRET)");
+      return json({ ok: false, error: "profile" }, 401);
+    }
+    token = exchanged.token;
+    user = exchanged.user;
+  } else {
+    user = await fetchItchProfile(token);
+  }
   if (!user) return json({ ok: false, error: "profile" }, 401);
 
   const secret = env.ITCH_COOKIE_SECRET || env.TURNSTILE_SECRET || "";

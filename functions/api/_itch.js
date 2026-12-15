@@ -7,8 +7,23 @@
 
 // itch.io OAuth работает по implicit-потоку: приложение получает только
 // client_id, токен возвращается в #access_token на callback-страницу.
+// Если в переменных Pages есть ITCH_CLIENT_SECRET — используем обычный
+// authorization code flow (response_type=code + обмен кода на токен).
 export const ITCH_AUTHORIZE_URL = "https://itch.io/user/oauth";
 export const ITCH_API_BASE = "https://itch.io/api/1";
+export const ITCH_TOKEN_URL = "https://itch.io/api/1/oauth/token";
+
+// Публичный client_id приложения — не секрет. Нужен, чтобы вход не падал
+// с 500, если переменная ITCH_CLIENT_ID не задана в Cloudflare Pages.
+export const ITCH_CLIENT_ID_FALLBACK = "ea512a3ac6ecb42e85c3a500f5f5ddcb";
+
+export function itchClientId(env) {
+  return String(env?.ITCH_CLIENT_ID || ITCH_CLIENT_ID_FALLBACK).trim();
+}
+
+export function itchClientSecret(env) {
+  return String(env?.ITCH_CLIENT_SECRET || "").trim();
+}
 
 export const SESSION_COOKIE = "efe_itch";
 export const SESSION_TTL = 24 * 60 * 60;
@@ -181,9 +196,9 @@ export function sessionSecretAvailable(env) {
 
 export async function fetchItchProfile(token) {
   const attempts = [
-    { url: ITCH_API_BASE + "/" + encodeURIComponent(token) + "/me", headers: {} },
     { url: ITCH_API_BASE + "/oauth/me", headers: { Authorization: "Bearer " + token } },
     { url: ITCH_API_BASE + "/me", headers: { Authorization: "Bearer " + token } },
+    { url: ITCH_API_BASE + "/" + encodeURIComponent(token) + "/me", headers: {} },
   ];
   for (const a of attempts) {
     try {
@@ -192,7 +207,7 @@ export async function fetchItchProfile(token) {
       });
       if (!r.ok) continue;
       const data = await r.json();
-      const user = data && data.user;
+      const user = data && (data.user || (data.username ? data : null));
       if (user && user.id != null && user.username) {
         return { id: Number(user.id), username: String(user.username) };
       }
@@ -201,4 +216,38 @@ export async function fetchItchProfile(token) {
     }
   }
   return null;
+}
+
+// Обмен authorization code на access_token (если задан ITCH_CLIENT_SECRET).
+export async function exchangeItchCode(code, request, env) {
+  const secret = itchClientSecret(env);
+  if (!secret) return null;
+  const form = new URLSearchParams();
+  form.set("client_id", itchClientId(env));
+  form.set("client_secret", secret);
+  form.set("grant_type", "authorization_code");
+  form.set("code", code);
+  form.set("redirect_uri", redirectUri(request, env));
+  try {
+    const r = await fetch(ITCH_TOKEN_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        Accept: "application/json",
+      },
+      body: form.toString(),
+    });
+    if (!r.ok) return null;
+    const data = await r.json();
+    const token = data && (data.access_token || data.token);
+    if (!token) return null;
+    let user = data.user && data.user.username
+      ? { id: Number(data.user.id), username: String(data.user.username) }
+      : null;
+    if (!user) user = await fetchItchProfile(token);
+    if (!user) return null;
+    return { token, user };
+  } catch {
+    return null;
+  }
 }
