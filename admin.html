@@ -134,6 +134,7 @@
       <button class="tab" data-tab="logins" type="button">Входы</button>
       <button class="tab" data-tab="tokens" type="button">Токены</button>
       <button class="tab" data-tab="appeals" type="button">Апелляции <span class="badge bad" id="appeals-count" hidden></span></button>
+      <button class="tab" data-tab="beta" type="button">Бета <span class="badge warn" id="beta-count" hidden></span></button>
     </div>
 
     <div class="card" id="tab-lobbies">
@@ -163,6 +164,11 @@
     <div class="card" id="tab-appeals" hidden>
       <div id="appeals-list"></div>
       <div class="empty" id="appeals-empty">Апелляций пока нет. Они появятся здесь, когда игрок обжалует бан через звонок на call.html.</div>
+    </div>
+
+    <div class="card" id="tab-beta" hidden>
+      <div id="beta-list"></div>
+      <div class="empty" id="beta-empty">Заявок на бету пока нет. Они появятся здесь после отправки формы на beta.html.</div>
     </div>
   </div>
 </div>
@@ -198,6 +204,7 @@
   let lobbies = [];
   let tokens = [];
   let appeals = [];
+  let betaApps = [];
   let channel = null;
 
   function toast(text) {
@@ -270,7 +277,7 @@
 
     gate.hidden = true;
     panel.hidden = false;
-    await Promise.all([loadLobbies(), loadLogins(), loadTokens(), loadAppeals()]);
+    await Promise.all([loadLobbies(), loadLogins(), loadTokens(), loadAppeals(), loadBeta()]);
     subscribe();
   }
 
@@ -313,6 +320,65 @@
     }
     appeals = data.appeals || [];
     renderAppeals();
+  }
+
+  async function loadBeta() {
+    const { data, error } = await sb.from('beta_applications')
+      .select('id,created_at,itch,contact,reason,device_os,status,reviewed_at,admin_note')
+      .order('created_at', { ascending: false })
+      .limit(200);
+    if (error) { toast('Бета: ' + error.message); return; }
+    betaApps = data || [];
+    renderBeta();
+  }
+
+  function renderBeta() {
+    const box = document.getElementById('beta-list');
+    const empty = document.getElementById('beta-empty');
+    const badge = document.getElementById('beta-count');
+    const fresh = betaApps.filter(a => a.status === 'new').length;
+
+    badge.textContent = fresh ? String(fresh) : '';
+    badge.hidden = !fresh;
+
+    if (!betaApps.length) { box.innerHTML = ''; empty.hidden = false; return; }
+    empty.hidden = true;
+
+    box.innerHTML = betaApps.map(a => {
+      const st = a.status === 'approved'
+        ? '<span class="badge ok">одобрена</span>'
+        : a.status === 'rejected'
+          ? '<span class="badge bad">отклонена</span>'
+          : '<span class="badge warn">новая</span>';
+      const contact = a.contact ? ' · ' + esc(a.contact) : '';
+      const deviceLabels = { windows: 'Windows · ПК', linux: 'Linux · ПК', android: 'Android' };
+      const device = a.device_os
+        ? '<span class="badge">' + esc(deviceLabels[a.device_os] || a.device_os) + '</span>'
+        : '';
+      const reviewed = a.reviewed_at ? '<span class="dim">обработана ' + when(a.reviewed_at) + '</span>' : '';
+      return '<div class="appeal">'
+        + '<div class="top"><b>' + esc(a.itch) + '</b>'
+        + device
+        + '<span class="dim">' + contact + '</span>'
+        + st
+        + '<span class="dim" style="margin-left:auto">' + ago(a.created_at) + '</span></div>'
+        + '<div class="why" style="white-space:pre-wrap">' + esc(a.reason) + '</div>'
+        + (reviewed ? '<div class="why">' + reviewed + '</div>' : '')
+        + '<div class="acts">'
+        + '<button class="btn small" data-beta-approve="' + a.id + '" type="button">Одобрить</button>'
+        + '<button class="btn small ghost" data-beta-reject="' + a.id + '" type="button">Отклонить</button>'
+        + '</div>'
+        + '</div>';
+    }).join('');
+  }
+
+  async function answerBeta(id, status) {
+    const { error } = await sb.from('beta_applications')
+      .update({ status: status, reviewed_at: new Date().toISOString(), reviewed_by: me.id })
+      .eq('id', Number(id));
+    if (error) { toast('Не удалось: ' + error.message); return; }
+    toast(status === 'approved' ? 'Заявка одобрена' : 'Заявка отклонена');
+    await loadBeta();
   }
 
   function banLeft(a) {
@@ -523,13 +589,14 @@
     setInterval(() => { if (me) loadLobbies(); }, 10000);
     // Апелляции — опросом: Realtime их не отдаст, RLS пускает только владельца.
     setInterval(() => { if (me) loadAppeals(); }, 15000);
+    setInterval(() => { if (me) loadBeta(); }, 20000);
   }
 
   document.addEventListener('click', (e) => {
     const tab = e.target.closest('.tab');
     if (tab) {
       document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === tab));
-      ['lobbies', 'logins', 'tokens', 'appeals'].forEach(name => {
+      ['lobbies', 'logins', 'tokens', 'appeals', 'beta'].forEach(name => {
         document.getElementById('tab-' + name).hidden = name !== tab.dataset.tab;
       });
       return;
@@ -550,6 +617,10 @@
     if (un) { answerAppeal(un.dataset.unban, true); return; }
     const rj = e.target.closest('[data-reject]');
     if (rj) { answerAppeal(rj.dataset.reject, false); return; }
+    const ba = e.target.closest('[data-beta-approve]');
+    if (ba) { answerBeta(ba.dataset.betaApprove, 'approved'); return; }
+    const br = e.target.closest('[data-beta-reject]');
+    if (br) { answerBeta(br.dataset.betaReject, 'rejected'); return; }
     if (e.target.id === 'modal-close' || e.target.id === 'modal') {
       document.getElementById('modal').hidden = true;
     }

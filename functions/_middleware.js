@@ -32,6 +32,7 @@ const GATE_ENABLED = false;
 // (308 без .html), и если знать только одну форму, шлюз зациклится на себе.
 const FREE = [
   "/gate", "/gate.html",
+  "/beta", "/beta.html",
   "/license", "/license.html",
   "/privacy", "/privacy.html",
   "/rules", "/rules.html",

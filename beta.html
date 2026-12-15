@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Шлюз: без пройденной проверки Cloudflare страница сразу уходит на gate.html. -->
+<script src="gate.js"></script>
+<title>Бета-тест — Escape From Eric</title>
+<meta name="description" content="Заявка на бесплатный бета-тест Escape From Eric. Войдите через itch.io и расскажите, почему хотите принять участие. Итог — 0 ₽.">
+<meta name="theme-color" content="#06060a">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<style>
+  :root {
+    --bg: #06060a;
+    --bg-2: #0a0a10;
+    --panel: #0d0d13;
+    --panel-2: #11111a;
+    --line: #1c1c26;
+    --line-2: #2a2a36;
+    --text: #e7e7ee;
+    --muted: #8b8b98;
+    --dim: #5c5c68;
+    --blood: #b3151b;
+    --accent: #e03535;
+    --green: #6cff4f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
+  body {
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    background:
+      radial-gradient(90% 60% at 50% 0%, rgba(179,21,27,.10), transparent 60%),
+      var(--bg);
+  }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 22px; }
+
+  header {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(6,6,10,.86);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  header .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: .24em; font-size: 13px; color: #fff; }
+  .brand i { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 14px var(--accent); }
+  nav { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+  nav a:hover { color: var(--text); }
+
+  .hero { padding: 54px 0 26px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; color: var(--muted); letter-spacing: .04em;
+    border: 1px solid var(--line-2); border-radius: 999px; padding: 6px 12px; margin-bottom: 16px;
+  }
+  .pill b { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
+  h1 { margin: 0 0 12px; font-size: clamp(32px, 5vw, 54px); line-height: 1.05; letter-spacing: .02em; }
+  h1 span { color: var(--accent); }
+  .lead { color: var(--muted); max-width: 680px; font-size: 15.5px; margin: 0; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(260px, .75fr); gap: 18px; padding: 18px 0 54px; align-items: start; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 22px; }
+  .card h2 { margin: 0 0 4px; font-size: 18px; }
+  .card .sub { color: var(--dim); font-size: 12.5px; margin-bottom: 18px; }
+
+  label { display: block; font-size: 12.5px; color: var(--muted); margin: 0 0 6px; }
+  input, textarea, select {
+    width: 100%; background: #08080c; color: var(--text);
+    border: 1px solid var(--line-2); border-radius: 6px; padding: 11px 12px;
+    font: inherit; font-size: 14px; outline: none;
+  }
+  select { appearance: none; cursor: pointer; }
+  select option { background: #0d0d13; color: var(--text); }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(224,53,53,.10); }
+  textarea { min-height: 130px; resize: vertical; }
+  .field { margin-bottom: 16px; }
+  .hint { color: var(--dim); font-size: 12px; margin-top: 5px; }
+  .counter { float: right; color: var(--dim); font-size: 12px; }
+
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+  .captcha-wrap { min-height: 70px; margin: 4px 0 16px; }
+  .captcha-backup { margin: 4px 0 16px; padding: 12px; border: 1px dashed #5a4320; border-radius: 8px; background: rgba(90,67,32,.10); }
+  .captcha-backup-title { font-size: 12px; color: #ffb04a; letter-spacing: .04em; margin-bottom: 4px; }
+  .captcha-backup .hint { margin: 0 0 10px; }
+  #beta-recaptcha { min-height: 78px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    cursor: pointer; font: inherit; font-size: 14px; letter-spacing: .03em;
+    background: linear-gradient(180deg, #c11f24, #8b1014);
+    border: 1px solid var(--accent); color: #fff; padding: 12px 18px; border-radius: 6px;
+    width: 100%;
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:disabled { opacity: .55; cursor: default; filter: none; }
+
+  .msg { margin-top: 14px; padding: 11px 12px; border-radius: 6px; font-size: 13px; border: 1px solid var(--line-2); color: var(--muted); }
+  .msg[hidden] { display: none; }
+  .msg.err { border-color: #5a2020; color: #ff9b9b; background: rgba(90,32,32,.16); }
+  .msg.ok { border-color: #2b4a2b; color: #9ee69e; background: rgba(43,74,43,.16); }
+
+  .itch-box { border: 1px solid var(--line-2); border-radius: 8px; padding: 14px; background: #08080c; }
+  .itch-box .hint { margin: 0 0 10px; }
+  .itch-who { font-size: 14px; color: var(--muted); }
+  .itch-who b { color: #fff; }
+  .itch-actions { display: flex; gap: 16px; margin-top: 8px; font-size: 12.5px; }
+  .hint-link { background: none; border: none; padding: 0; font: inherit; color: var(--muted); border-bottom: 1px dashed #33333f; cursor: pointer; text-decoration: none; }
+  .hint-link:hover { color: var(--text); }
+  .btn.itch { background: linear-gradient(180deg, #ff6a5b, #c93b2f); border-color: #ff7a6b; }
+  .btn[disabled] { opacity: .55; cursor: default; filter: none; }
+
+  .summary { position: sticky; top: 86px; }
+  .summary .row { display: flex; justify-content: space-between; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+  .summary .row span:first-child { color: var(--muted); }
+  .summary .total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 14px; font-size: 15px; }
+  .summary .total b { font-size: 26px; color: var(--green); letter-spacing: .02em; }
+  .summary .free { color: var(--dim); font-size: 12.5px; margin-top: 10px; }
+  .summary ul { margin: 16px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 12.5px; }
+  .summary li { padding: 5px 0 5px 18px; position: relative; }
+  .summary li::before { content: ""; position: absolute; left: 0; top: 12px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); opacity: .75; }
+
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding: 0 0 54px; }
+  .step { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+  .step b { display: block; color: var(--accent); font-size: 12px; letter-spacing: .12em; margin-bottom: 4px; }
+  .step p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+
+  footer { border-top: 1px solid var(--line); padding: 26px 0 40px; color: var(--dim); font-size: 12.5px; }
+  footer .row { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  footer a { color: var(--muted); border-bottom: 1px dashed #33333f; }
+
+  @media (max-width: 820px) {
+    .layout { grid-template-columns: 1fr; }
+    .summary { position: static; }
+    .steps { grid-template-columns: 1fr; }
+    nav { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="index.html"><i></i>TITEL</a>
+    <nav>
+      <a href="index.html">На сайт</a>
+      <a href="index.html#download">Скачать</a>
+      <a href="beta.html">Бета</a>
+      <a href="news.html">Новости</a>
+      <a href="docs.html">Документация</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="pill"><b></b>Бета-тест · бесплатно · 0 ₽</div>
+    <h1>ЗАЯВКА НА <span>БЕТУ</span></h1>
+    <p class="lead">
+      Мы набираем тестировщиков для бета-версии Escape From Eric. Войдите через
+      itch.io и коротко объясните, почему хотите получить доступ. Оплата
+      не нужна: итог — 0 ₽, карточные данные не спрашиваем.
+    </p>
+  </section>
+
+  <section class="layout">
+    <div class="card" id="form-card">
+      <h2>Форма заявки</h2>
+      <div class="sub">Заявки рассматриваются вручную. Доступ выдаём в порядке очереди.</div>
+
+      <form id="beta-form" novalidate>
+        <div class="field">
+          <label>Аккаунт itch.io *</label>
+          <div class="itch-box">
+            <div id="itch-guest">
+              <p class="hint">Войдите через itch.io — ник подставится автоматически.</p>
+              <a class="btn itch" id="itch-login" href="/api/itch/start">Войти через itch.io</a>
+            </div>
+            <div id="itch-user" hidden>
+              <div class="itch-who">Вы вошли как <b id="itch-name">—</b></div>
+              <div class="itch-actions">
+                <a href="/api/itch/start" class="hint-link">Сменить аккаунт</a>
+                <button type="button" id="itch-logout" class="hint-link">Выйти</button>
+              </div>
+            </div>
+          </div>
+          <div class="hint">На itch.io откроется страница подтверждения доступа. Пароль от itch.io нам не передаётся.</div>
+        </div>
+
+        <div class="field">
+          <label for="contact">Контакт для ответа</label>
+          <input id="contact" name="contact" type="text" maxlength="200" autocomplete="off"
+                 placeholder="Email или Telegram (необязательно)">
+        </div>
+
+        <div class="field">
+          <label for="device_os">Устройство и ОС *</label>
+          <select id="device_os" name="device_os" required>
+            <option value="">Выберите устройство…</option>
+            <option value="windows">ПК — Windows</option>
+            <option value="linux">ПК — Linux</option>
+            <option value="android">Телефон или планшет — Android</option>
+          </select>
+          <div class="hint">На телефонах поддерживается только Android. iOS в бете не участвует.</div>
+        </div>
+
+        <div class="field">
+          <label for="reason">Почему вы хотите получить бету? * <span class="counter" id="reason-count">0 / 1500</span></label>
+          <textarea id="reason" name="reason" minlength="30" maxlength="1500" required
+                    placeholder="Расскажите, в какие игры играете, что хотите проверить и какой фидбек сможете дать."></textarea>
+          <div class="hint">Минимум 30 символов.</div>
+        </div>
+
+        <div class="hp" aria-hidden="true">
+          <label for="website">Не заполняйте это поле</label>
+          <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+        </div>
+
+        <div class="captcha-wrap">
+          <div id="beta-turnstile"></div>
+        </div>
+
+        <div class="captcha-backup" id="recaptcha-box" hidden>
+          <div class="captcha-backup-title">РЕЗЕРВНАЯ ПРОВЕРКА</div>
+          <div class="hint">Проверка Cloudflare не пройдена или недоступна. Подтвердите, что вы не робот.</div>
+          <div id="beta-recaptcha"></div>
+        </div>
+
+        <button class="btn" id="beta-submit" type="submit" disabled>Оформить за 0 ₽</button>
+        <div class="msg" id="beta-msg" hidden></div>
+      </form>
+
+      <div id="beta-success" hidden>
+        <h2 style="margin-bottom:8px">Заявка принята</h2>
+        <p style="color:var(--muted);font-size:14px;margin:0 0 14px">
+          Спасибо! Мы посмотрим заявку и напишем, если готовы выдать доступ к бете.
+          Оплата не требуется — итог 0 ₽.
+        </p>
+        <div class="msg ok" id="beta-success-text"></div>
+        <p style="margin:16px 0 0"><a href="index.html" style="color:var(--muted);border-bottom:1px dashed #33333f">Вернуться на сайт</a></p>
+      </div>
+    </div>
+
+    <aside class="card summary">
+      <h2>Оформление</h2>
+      <div class="sub">Бесплатная услуга</div>
+      <div class="row"><span>Бета-доступ Escape From Eric</span><span>0 ₽</span></div>
+      <div class="row"><span>Карта / платёж</span><span>не требуется</span></div>
+      <div class="total"><span>Итого</span><b>0 ₽</b></div>
+      <div class="free">Оплата не взимается. Никаких карточных данных вводить не нужно.</div>
+      <ul>
+        <li>Заявка сохраняется на сервере</li>
+        <li>Ответ приходит на указанный контакт</li>
+        <li>Доступ к бете бесплатный</li>
+      </ul>
+    </aside>
+  </section>
+
+  <section class="steps">
+    <div class="step"><b>01</b><p>Войдите через itch.io и расскажите, почему хотите в бету.</p></div>
+    <div class="step"><b>02</b><p>Мы проверяем заявку и отбираем тестировщиков.</p></div>
+    <div class="step"><b>03</b><p>Выдаём доступ к бета-сборке и собираем фидбек.</p></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap row">
+    <div>© 2026 TITEL. Escape From Eric.</div>
+    <div>
+      <a href="license.html">Лицензия</a> ·
+      <a href="rules.html">Правила</a> ·
+      <a href="privacy.html">Приватность</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+window.efeTurnstileReady = false;
+window.onTurnstileLoad = function () {
+  window.efeTurnstileReady = true;
+  if (typeof window.efeMountTurnstile === 'function') window.efeMountTurnstile();
+};
+</script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>
+<script>
+(function () {
+  var TURNSTILE_SITE_KEY = '0x4AAAAAAGr94ypFrRTMAMFd';
+  var RECAPTCHA_SITE_KEY = '6LeBdUguAAAAAKTUv2ydiS7u2Qv7z-DF7-gEUuXg';
+  var widget = null;
+  var recaptchaWidget = null;
+  var recaptchaLoading = false;
+  var recaptchaRequested = false;
+  var busy = false;
+  var itchUser = null;
+
+  var form = document.getElementById('beta-form');
+  var success = document.getElementById('beta-success');
+  var msg = document.getElementById('beta-msg');
+  var submit = document.getElementById('beta-submit');
+  var reason = document.getElementById('reason');
+  var counter = document.getElementById('reason-count');
+  var guestBox = document.getElementById('itch-guest');
+  var userBox = document.getElementById('itch-user');
+  var userName = document.getElementById('itch-name');
+  var logoutBtn = document.getElementById('itch-logout');
+  var recaptchaBox = document.getElementById('recaptcha-box');
+
+  function showMsg(text, kind) {
+    msg.textContent = text;
+    msg.className = 'msg' + (kind ? ' ' + kind : '');
+    msg.hidden = false;
+  }
+
+  function clearMsg() { msg.hidden = true; msg.textContent = ''; }
+
+  function renderAuth() {
+    var logged = !!(itchUser && itchUser.username);
+    guestBox.hidden = logged;
+    userBox.hidden = !logged;
+    if (logged) userName.textContent = itchUser.username;
+    submit.disabled = !logged || busy;
+  }
+
+  async function loadMe() {
+    try {
+      var r = await fetch('/api/itch/me', { credentials: 'same-origin', cache: 'no-store' });
+      var data = await r.json();
+      if (r.ok && data && data.ok && data.user) {
+        itchUser = { id: data.user.id, username: data.user.username };
+      } else {
+        itchUser = null;
+      }
+    } catch (err) {
+      itchUser = null;
+    }
+    renderAuth();
+  }
+
+  logoutBtn.addEventListener('click', async function () {
+    try {
+      await fetch('/api/itch/logout', { method: 'POST', credentials: 'same-origin' });
+    } catch (err) {}
+    itchUser = null;
+    renderAuth();
+    showMsg('Вы вышли из itch.io.', '');
+  });
+
+  // Резервная reCAPTCHA v2: показываем, только если Turnstile не сработал.
+  function mountRecaptcha() {
+    if (recaptchaWidget !== null || !window.grecaptcha || typeof window.grecaptcha.render !== 'function') return;
+    try {
+      recaptchaWidget = window.grecaptcha.render('beta-recaptcha', {
+        sitekey: RECAPTCHA_SITE_KEY,
+        theme: 'dark',
+        callback: function () { clearMsg(); },
+        'expired-callback': function () {},
+        'error-callback': function () {}
+      });
+    } catch (e) {}
+  }
+  window.onRecaptchaLoad = function () {
+    window.efeRecaptchaReady = true;
+    mountRecaptcha();
+  };
+  function enableRecaptcha() {
+    recaptchaBox.hidden = false;
+    recaptchaRequested = true;
+    if (window.grecaptcha && typeof window.grecaptcha.render === 'function') {
+      mountRecaptcha();
+      return;
+    }
+    if (recaptchaLoading) return;
+    recaptchaLoading = true;
+    var s = document.createElement('script');
+    s.src = 'https://www.google.com/recaptcha/api.js?onload=onRecaptchaLoad&render=explicit';
+    s.async = true;
+    s.defer = true;
+    s.onerror = function () { recaptchaLoading = false; };
+    document.head.appendChild(s);
+  }
+
+  function mountTurnstile() {
+    if (widget !== null || !window.turnstile || typeof window.turnstile.render !== 'function') return;
+    try {
+      widget = window.turnstile.render('#beta-turnstile', {
+        sitekey: TURNSTILE_SITE_KEY,
+        theme: 'dark',
+        callback: function () { clearMsg(); },
+        'expired-callback': function () { enableRecaptcha(); },
+        'error-callback': function () { enableRecaptcha(); }
+      });
+    } catch (e) {
+      enableRecaptcha();
+    }
+  }
+  window.efeMountTurnstile = mountTurnstile;
+  if (window.turnstile && typeof window.turnstile.render === 'function') mountTurnstile();
+  else setTimeout(mountTurnstile, 300);
+  // Если Turnstile так и не появился (заблокирован/не загрузился) — включаем резерв.
+  setTimeout(function () {
+    if (widget === null && !recaptchaRequested) enableRecaptcha();
+  }, 6000);
+
+  reason.addEventListener('input', function () {
+    counter.textContent = reason.value.length + ' / 1500';
+  });
+
+  var errors = {
+    auth: 'Сессия itch.io истекла. Войдите через itch.io заново.',
+    device: 'Выберите устройство и ОС: ПК (Windows/Linux) или Android.',
+    reason: 'Расскажите подробнее: нужно от 30 до 1500 символов.',
+    contact: 'Контакт слишком длинный (максимум 200 символов).',
+    captcha: 'Не пройдена проверка «я не робот». Попробуйте ещё раз.',
+    rate: 'Слишком много попыток. Попробуйте позже.',
+    duplicate: 'Заявка с этого itch.io-аккаунта уже есть.',
+    config: 'Сервер временно не настроен. Напишите в поддержку.',
+    save: 'Не удалось сохранить заявку. Попробуйте ещё раз.',
+    body: 'Некорректный запрос.',
+    network: 'Нет связи с сервером. Проверьте интернет и попробуйте снова.'
+  };
+
+  var authErrors = {
+    denied: 'Вы отклонили доступ на itch.io. Чтобы подать заявку, доступ нужен.',
+    state: 'Сессия входа устарела. Попробуйте войти через itch.io ещё раз.',
+    token: 'itch.io не подтвердил вход. Попробуйте ещё раз.',
+    profile: 'Не удалось получить профиль itch.io. Попробуйте ещё раз.',
+    config: 'Вход через itch.io пока не настроен. Напишите в поддержку.'
+  };
+
+  // Сообщение после возврата со страницы подтверждения itch.io.
+  (function handleQuery() {
+    try {
+      var params = new URLSearchParams(window.location.search);
+      var value = params.get('itch');
+      if (!value) return;
+      if (value !== 'ok' && authErrors[value]) showMsg(authErrors[value], 'err');
+      params.delete('itch');
+      var qs = params.toString();
+      window.history.replaceState({}, '',
+        window.location.pathname + (qs ? '?' + qs : '') + window.location.hash);
+    } catch (err) {}
+  })();
+
+  renderAuth();
+  loadMe();
+
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (busy) return;
+    clearMsg();
+    if (!itchUser) { showMsg(errors.auth, 'err'); return; }
+
+    var contact = document.getElementById('contact').value.trim();
+    var text = reason.value.trim();
+    var hp = document.getElementById('website').value.trim();
+    var device = document.getElementById('device_os').value;
+
+    if (!device) { showMsg(errors.device, 'err'); document.getElementById('device_os').focus(); return; }
+    if (text.length < 30) { showMsg(errors.reason, 'err'); reason.focus(); return; }
+    if (contact.length > 200) { showMsg(errors.contact, 'err'); return; }
+
+    var token = '';
+    try {
+      if (window.turnstile && widget !== null) token = window.turnstile.getResponse(widget) || '';
+    } catch (err) {}
+    var recaptchaToken = '';
+    try {
+      if (window.grecaptcha && recaptchaWidget !== null) {
+        recaptchaToken = window.grecaptcha.getResponse(recaptchaWidget) || '';
+      }
+    } catch (err) {}
+    if (!token && !recaptchaToken) {
+      if (recaptchaRequested) enableRecaptcha();
+      showMsg(errors.captcha, 'err');
+      return;
+    }
+
+    busy = true;
+    submit.disabled = true;
+    submit.textContent = 'Отправляем…';
+
+    try {
+      var r = await fetch('/api/beta', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          contact: contact,
+          reason: text,
+          device_os: device,
+          token: token,
+          recaptcha_token: recaptchaToken,
+          website: hp
+        })
+      });
+      var data = null;
+      try { data = await r.json(); } catch (err) {}
+      if (r.ok && data && data.ok) {
+        document.getElementById('beta-success-text').textContent =
+          'Заявка от аккаунта ' + itchUser.username + ' сохранена. Итог: 0 ₽.';
+        form.hidden = true;
+        success.hidden = false;
+        return;
+      }
+      if (data && data.error === 'auth') { itchUser = null; renderAuth(); }
+      if (data && data.error === 'captcha') enableRecaptcha();
+      showMsg(errors[data && data.error] || errors.save, 'err');
+      try { if (window.turnstile && widget !== null) window.turnstile.reset(widget); } catch (err) {}
+      try { if (window.grecaptcha && recaptchaWidget !== null) window.grecaptcha.reset(recaptchaWidget); } catch (err) {}
+    } catch (err) {
+      showMsg(errors.network, 'err');
+    } finally {
+      busy = false;
+      submit.textContent = 'Оформить за 0 ₽';
+      renderAuth();
+    }
+  });
+})();
+</script>
+</body>
+</html>
