@@ -484,5 +484,67 @@
 </div>
 
 <script src="game.js"></script>
+<!-- Возврат с Google/GitHub/почты: login.html уводит на главную (адрес
+     точно разрешён в Supabase) и ставит флаг efe_game_login. Сессия
+     приходит в #access_token — её нужно разобрать здесь и вернуть игрока
+     на страницу входа. Без этого вход «слетал»: токены оставались в
+     адресе, а Supabase-клиент на главной не создавался. -->
+<script>
+(function () {
+  var pending = false;
+  try { pending = localStorage.getItem('efe_game_login') === '1'; } catch (e) {}
+  var hash = location.hash || '';
+  var returned = hash.indexOf('access_token=') >= 0
+    || hash.indexOf('error_description=') >= 0
+    || /(^|[#&])error=/.test(hash);
+  if (!returned) {
+    // Флаг без токенов: вход не довели до конца (закрыли вкладку).
+    // Просто снимаем его, чтобы он не срабатывал при следующем заходе.
+    if (pending) {
+      try { localStorage.removeItem('efe_game_login'); } catch (e) {}
+    }
+    return;
+  }
+
+  var SUPABASE_URL = 'https://fgzngrvhahgigwnygerq.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_YYOatwvrCGIMRC8SMG9DYw_x9f5FZWj';
+
+  function load(src, next) {
+    var s = document.createElement('script');
+    s.src = src;
+    s.onload = next;
+    s.onerror = function () { location.replace('login.html'); };
+    document.body.appendChild(s);
+  }
+
+  load('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', function () {
+    load('session.js', function () {
+      var sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      sb.auth.getSession().then(function (r) {
+        var session = r && r.data && r.data.session;
+        var next = '';
+        try {
+          next = localStorage.getItem('efe_next') || '';
+          localStorage.removeItem('efe_game_login');
+          localStorage.removeItem('efe_next');
+        } catch (e) {}
+        if (session && session.user) {
+          try { efeSession.hit(session.user.email); } catch (e) {}
+          location.replace(/^[a-z0-9_-]+\.html$/i.test(next) ? next : 'login.html');
+        } else {
+          // Провайдер отказал или токены не разобрались — покажем причину
+          // на странице входа, а не молчаливую форму.
+          try {
+            var p = new URLSearchParams(hash.replace(/^#/, ''));
+            var err = p.get('error_description') || p.get('error') || '';
+            if (err) sessionStorage.setItem('efe_login_error', err.replace(/\+/g, ' '));
+          } catch (e) {}
+          location.replace('login.html');
+        }
+      }).catch(function () { location.replace('login.html'); });
+    });
+  });
+})();
+</script>
 </body>
 </html>

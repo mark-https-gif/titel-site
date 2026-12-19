@@ -507,7 +507,15 @@
       localStorage.removeItem('efe_game_login');
       efeSession.hit(data.session.user.email);
     }
+    // Ошибку OAuth (отказ провайдера, неверный redirect) главная передаёт
+    // сюда через sessionStorage — показываем её, а не пустую форму.
+    let authErr = '';
+    try {
+      authErr = sessionStorage.getItem('efe_login_error') || '';
+      sessionStorage.removeItem('efe_login_error');
+    } catch (e) {}
     render(data ? data.session : null);
+    if (authErr && !(data && data.session)) setMsg('auth-msg', 'Ошибка входа: ' + authErr);
   });
 
   sb.auth.onAuthStateChange((event, session) => {
