@@ -1,0 +1,6 @@
+.git
+.gitignore
+wrangler.toml
+README.md
+deploy.ps1
+supabase

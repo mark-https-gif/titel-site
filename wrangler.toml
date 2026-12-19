@@ -1,0 +1,7 @@
+# Cloudflare Pages — сайт игры Escape From Eric.
+# Проект остаётся titel-site (titel-site.pages.dev): на этот домен уже
+# завязаны ссылки из лаунчера, Supabase Auth и Turnstile.
+# Деплой: powershell -ExecutionPolicy Bypass -File .\deploy.ps1
+# или: npx wrangler pages deploy . --project-name=titel-site --branch=main
+name = "titel-site"
+compatibility_date = "2026-12-16"
