@@ -204,7 +204,9 @@
   // страницы — внешние адреса не принимаем, иначе это открытый редирект.
   function safeNext(raw) {
     const s = String(raw || '');
-    return /^[a-z0-9_-]+\.html$/i.test(s) ? s : '';
+    if (/^[a-z0-9_-]+\.html$/i.test(s)) return s;
+    // На Cloudflare адреса приходят без .html: /login?next=account.
+    return /^[a-z0-9_-]+$/i.test(s) ? s + '.html' : '';
   }
   const NEXT = safeNext(new URLSearchParams(location.search).get('next'));
 
@@ -229,14 +231,18 @@
   }
 
   // --- OAuth ---
-  // Возвращаемся на главную: этот адрес точно разрешён в Supabase.
+  // Возвращаемся всегда на корень сайта. Раньше адрес считался от текущей
+  // страницы, и на Cloudflare (там вход открывается как /login, без .html)
+  // уходило на /login — этот адрес не совпадал с разрешённым в Supabase,
+  // и Google после входа выбрасывал на старый GitHub Pages. Корень совпадает
+  // и на github.io, и на pages.dev, а токены с главной разбирает index.html.
   // Флаг в localStorage говорит index.html вернуть игрока сюда.
   function oauth(provider) {
     localStorage.setItem('efe_game_login', '1');
     if (NEXT) localStorage.setItem('efe_next', NEXT);
     sb.auth.signInWithOAuth({
       provider: provider,
-      options: { redirectTo: location.origin + location.pathname.replace(/login\.html$/, '') }
+      options: { redirectTo: location.origin + '/' }
     }).then(({ error }) => {
       if (error) {
         localStorage.removeItem('efe_game_login');
