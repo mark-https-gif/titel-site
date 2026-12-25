@@ -364,7 +364,28 @@
   };
 
   // ---------------------------------------------------------------- код для игры
+  // Сам код на экране не показывается (на стриме его легко случайно
+  // засветить): после получения он сразу копируется в буфер, а кнопка
+  // «Скопировать код» копирует его ещё раз. В игру вставляют Ctrl+V.
   let codeValue = '';
+
+  async function copyCodeValue() {
+    try {
+      await navigator.clipboard.writeText(codeValue);
+      return true;
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = codeValue;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    }
+  }
 
   $('getCode').onclick = async function () {
     const btn = this;
@@ -376,10 +397,17 @@
         throw new Error((error && error.message) || (data && data.error) || 'не удалось получить код');
       }
       codeValue = data.code;
-      $('gameCode').textContent = data.code.slice(0, 4) + '-' + data.code.slice(4);
+      $('gameCode').textContent = '••••-••••';
       $('gameCode').hidden = false;
       $('copyCode').hidden = false;
-      setMsg('codeMsg', 'Код одноразовый и живёт 15 минут.', 'ok');
+      const copied = await copyCodeValue();
+      setMsg(
+        'codeMsg',
+        copied
+          ? 'Код скопирован — вставь его в игре (Ctrl+V). Он одноразовый и живёт 15 минут.'
+          : 'Нажми «Скопировать код», затем вставь его в игре. Код одноразовый и живёт 15 минут.',
+        'ok'
+      );
     } catch (e) {
       setMsg('codeMsg', e.message || String(e));
     } finally {
@@ -388,17 +416,8 @@
   };
 
   $('copyCode').onclick = async function () {
-    try {
-      await navigator.clipboard.writeText(codeValue);
-      setMsg('codeMsg', 'Код скопирован.', 'ok');
-    } catch (e) {
-      const r = document.createRange();
-      r.selectNodeContents($('gameCode'));
-      const s = window.getSelection();
-      s.removeAllRanges();
-      s.addRange(r);
-      setMsg('codeMsg', 'Нажми Ctrl+C, чтобы скопировать.');
-    }
+    const ok = await copyCodeValue();
+    setMsg('codeMsg', ok ? 'Код скопирован.' : 'Не удалось скопировать буфер.', ok ? 'ok' : '');
   };
 
   // ---------------------------------------------------------------- удаление
