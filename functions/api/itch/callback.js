@@ -12,7 +12,17 @@ import {
   sessionCookie,
   sessionSecretAvailable,
   signSession,
+  verifyAppState,
 } from "../_itch.js";
+
+const SUPABASE_URL = "https://fgzngrvhahgigwnygerq.supabase.co";
+const SUPABASE_KEY = "sb_publishable_YYOatwvrCGIMRC8SMG9DYw_x9f5FZWj";
+
+function appUrl(base, params) {
+  const u = new URL(base);
+  for (const [k, v] of Object.entries(params)) u.searchParams.set(k, String(v));
+  return u.toString();
+}
 
 function callbackPage() {
   return `<!doctype html>
@@ -54,6 +64,7 @@ function callbackPage() {
   var hash = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
   var code = query.get('code') || '';
   var token = hash.get('access_token') || '';
+  var state = query.get('state') || '';
   var err = query.get('error') || hash.get('error') || '';
   if (err) { done('denied'); return; }
   if (!code && !token) { done('denied'); return; }
@@ -65,10 +76,14 @@ function callbackPage() {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(code ? { code: code } : { access_token: token })
+    body: JSON.stringify(code ? { code: code, state: state } : { access_token: token, state: state })
   }).then(function (r) {
     return r.json().then(function (d) { return { status: r.status, data: d }; });
   }).then(function (res) {
+    if (res.data && res.data.redirect) {
+      window.location.replace(res.data.redirect);
+      return;
+    }
     if (res.status === 200 && res.data && res.data.ok) {
       done('ok');
     } else {
@@ -93,13 +108,19 @@ const HTML_HEADERS = {
   "Cache-Control": "no-store",
 };
 
-export async function onRequestGet({ request }) {
+export async function onRequestGet({ request, env }) {
   // Если в query пришла ошибка (например, пользователь отказал) — сразу назад.
   const url = new URL(request.url);
   if (url.searchParams.get("error")) {
+    const stateToken = url.searchParams.get("state") || "";
+    const secret = env.ITCH_COOKIE_SECRET || env.TURNSTILE_SECRET || "";
+    const st = stateToken ? await verifyAppState(stateToken, secret) : null;
+    const location = st
+      ? appUrl(st.r, { error: "denied", state: st.s })
+      : "/beta.html?itch=denied";
     return new Response(null, {
       status: 302,
-      headers: { Location: "/beta.html?itch=denied", "Cache-Control": "no-store" },
+      headers: { Location: location, "Cache-Control": "no-store" },
     });
   }
   return new Response(callbackPage(), { status: 200, headers: new Headers(HTML_HEADERS) });
@@ -113,19 +134,33 @@ export async function onRequestPost({ request, env }) {
     return json({ ok: false, error: "body" }, 400);
   }
 
+  const stateToken = String(body?.state ?? "").trim();
+  const secret = env.ITCH_COOKIE_SECRET || env.TURNSTILE_SECRET || "";
+  if (!sessionSecretAvailable(env)) {
+    console.log("[itch] config: нет ITCH_COOKIE_SECRET / TURNSTILE_SECRET");
+    return json({ ok: false, error: "config" }, 500);
+  }
+  const appState = stateToken ? await verifyAppState(stateToken, secret) : null;
+  if (stateToken && !appState) return json({ ok: false, error: "state" }, 400);
+
+  function appFail(error, status) {
+    if (appState) {
+      return json(
+        { ok: false, error, redirect: appUrl(appState.r, { error, state: appState.s }) },
+        200
+      );
+    }
+    return json({ ok: false, error }, status);
+  }
+
   const code = String(body?.code ?? "").trim();
   const tokenInput = String(body?.access_token ?? "").trim();
 
   if (!code && (!tokenInput || tokenInput.length < 10 || tokenInput.length > 200)) {
-    return json({ ok: false, error: "token" }, 400);
+    return appFail("token", 400);
   }
   if (code && (code.length < 5 || code.length > 500)) {
-    return json({ ok: false, error: "token" }, 400);
-  }
-
-  if (!sessionSecretAvailable(env)) {
-    console.log("[itch] config: нет ITCH_COOKIE_SECRET / TURNSTILE_SECRET");
-    return json({ ok: false, error: "config" }, 500);
+    return appFail("token", 400);
   }
 
   let token = tokenInput;
@@ -134,19 +169,60 @@ export async function onRequestPost({ request, env }) {
     const exchanged = await exchangeItchCode(code, request, env);
     if (!exchanged) {
       console.log("[itch] не удалось обменять code (проверьте ITCH_CLIENT_SECRET)");
-      return json({ ok: false, error: "profile" }, 401);
+      return appFail("profile", 401);
     }
     token = exchanged.token;
     user = exchanged.user;
   } else {
     user = await fetchItchProfile(token);
   }
-  if (!user) return json({ ok: false, error: "profile" }, 401);
+  if (!user) return appFail("profile", 401);
 
-  const secret = env.ITCH_COOKIE_SECRET || env.TURNSTILE_SECRET || "";
   const signed = await signSession(user, secret);
+  const headers = { "Set-Cookie": sessionCookie(signed, request) };
 
-  return json({ ok: true, user: { id: user.id, username: user.username } }, 200, {
-    "Set-Cookie": sessionCookie(signed, request),
-  });
+  // Вход из приложения EFE Login: меняем itch-токен на одноразовый код
+  // через Supabase Edge Function, затем возвращаем приложение по redirect.
+  if (appState) {
+    try {
+      const er = await fetch(SUPABASE_URL + "/functions/v1/efe-itch-auth", {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: "Bearer " + SUPABASE_KEY,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ action: "oauth_issue", access_token: token }),
+      });
+      const ed = await er.json().catch(() => ({}));
+      if (!er.ok || !ed || !ed.ok) {
+        const err = ed?.error === "not_approved" ? "not_approved" : "server";
+        return json(
+          { ok: false, error: err, redirect: appUrl(appState.r, { error: err, state: appState.s }) },
+          200
+        );
+      }
+      return json(
+        {
+          ok: true,
+          user: { id: user.id, username: user.username },
+          redirect: appUrl(appState.r, { code: ed.code, state: appState.s }),
+        },
+        200,
+        headers
+      );
+    } catch (e) {
+      console.log("[itch] oauth_issue: " + (e && e.message));
+      return json(
+        {
+          ok: false,
+          error: "server",
+          redirect: appUrl(appState.r, { error: "server", state: appState.s }),
+        },
+        200
+      );
+    }
+  }
+
+  return json({ ok: true, user: { id: user.id, username: user.username } }, 200, headers);
 }

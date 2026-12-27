@@ -218,6 +218,36 @@ export async function fetchItchProfile(token) {
   return null;
 }
 
+// Подписанное состояние для OAuth-входа из приложений (PC/Android):
+// внутри redirect приложения и одноразовый state, снаружи HMAC-подпись.
+export async function signAppState(obj, secret) {
+  const payload = { ...obj, exp: Math.floor(Date.now() / 1000) + 600 };
+  const encoded = b64urlFromString(JSON.stringify(payload));
+  const sig = b64url(await hmac(secret, encoded));
+  return encoded + "." + sig;
+}
+
+export async function verifyAppState(token, secret) {
+  if (!token || !secret) return null;
+  const dot = String(token).lastIndexOf(".");
+  if (dot <= 0) return null;
+  const encoded = String(token).slice(0, dot);
+  const sigText = String(token).slice(dot + 1);
+  try {
+    const expected = b64url(await hmac(secret, encoded));
+    if (expected.length !== sigText.length) return null;
+    let diff = 0;
+    for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ sigText.charCodeAt(i);
+    if (diff !== 0) return null;
+    const payload = JSON.parse(new TextDecoder().decode(bytesFromB64url(encoded)));
+    if (!payload || typeof payload !== "object") return null;
+    if (!Number.isFinite(payload.exp) || payload.exp < Math.floor(Date.now() / 1000)) return null;
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
 // Обмен authorization code на access_token (если задан ITCH_CLIENT_SECRET).
 export async function exchangeItchCode(code, request, env) {
   const secret = itchClientSecret(env);
