@@ -64,7 +64,9 @@ function callbackPage() {
   var hash = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
   var code = query.get('code') || '';
   var token = hash.get('access_token') || '';
-  var state = query.get('state') || '';
+  // itch в implicit-потоке возвращает параметры во фрагменте (#access_token=...&state=...),
+  // в code-потоке — в query. Берём state из обоих мест.
+  var state = query.get('state') || hash.get('state') || '';
   var err = query.get('error') || hash.get('error') || '';
   if (err) { done('denied'); return; }
   if (!code && !token) { done('denied'); return; }
