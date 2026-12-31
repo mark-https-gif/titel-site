@@ -5,9 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Шлюз: без пройденной проверки Cloudflare страница сразу уходит на gate.html. -->
 <script src="gate.js"></script>
-<title>Бета-тест — Escape From Eric</title>
-<meta name="description" content="Заявка на бесплатный бета-тест Escape From Eric. Войдите через itch.io и расскажите, почему хотите принять участие. Итог — 0 ₽.">
+<title>Новогодняя акция: 50 бесплатных доступов — Escape From Eric</title>
+<meta name="description" content="Новогодняя акция Escape From Eric: первым 50 — бесплатный доступ к бете без заявок. Войди через itch.io и получи место сразу. Акция до 3 января 2027.">
 <meta name="theme-color" content="#06060a">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://titel-site.pages.dev/beta">
+<meta property="og:title" content="Новогодняя акция: 50 бесплатных доступов — Escape From Eric">
+<meta property="og:description" content="Первым 50 — бесплатный доступ к бете Escape From Eric без заявок. Войди через itch.io и займи место. До 3 января 2027.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://titel-site.pages.dev/beta">
+<meta property="og:image" content="https://titel-site.pages.dev/titel.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -36,6 +44,7 @@
     min-height: 100vh;
     background:
       radial-gradient(90% 60% at 50% 0%, rgba(179,21,27,.10), transparent 60%),
+      radial-gradient(60% 40% at 80% 0%, rgba(108,255,79,.06), transparent 60%),
       var(--bg);
   }
   a { color: inherit; text-decoration: none; }
@@ -62,7 +71,22 @@
   .pill b { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
   h1 { margin: 0 0 12px; font-size: clamp(32px, 5vw, 54px); line-height: 1.05; letter-spacing: .02em; }
   h1 span { color: var(--accent); }
-  .lead { color: var(--muted); max-width: 680px; font-size: 15.5px; margin: 0; }
+  .lead { color: var(--muted); max-width: 720px; font-size: 15.5px; margin: 0; }
+
+  .promo {
+    margin: 18px 0 0; padding: 18px 20px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  }
+  .promo-top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .promo-num { display: flex; align-items: baseline; gap: 10px; }
+  .promo-num b { font-size: 38px; line-height: 1; color: var(--green); letter-spacing: .02em; }
+  .promo-num span { color: var(--muted); font-size: 13px; }
+  .promo-status { color: var(--text); font-size: 13px; }
+  .promo-status.ended { color: #ff9b9b; }
+  .promo-status.active { color: var(--green); }
+  .promo-bar { height: 8px; border-radius: 999px; background: #14141e; margin: 14px 0 10px; overflow: hidden; }
+  .promo-bar i { display: block; height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #8b1014, #e03535, #6cff4f); transition: width .4s ease; }
+  .promo-end { color: var(--dim); font-size: 12px; }
 
   .layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(260px, .75fr); gap: 18px; padding: 18px 0 54px; align-items: start; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 22px; }
@@ -75,13 +99,8 @@
     border: 1px solid var(--line-2); border-radius: 6px; padding: 11px 12px;
     font: inherit; font-size: 14px; outline: none;
   }
-  select { appearance: none; cursor: pointer; }
-  select option { background: #0d0d13; color: var(--text); }
-  input:focus, textarea:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(224,53,53,.10); }
-  textarea { min-height: 130px; resize: vertical; }
   .field { margin-bottom: 16px; }
   .hint { color: var(--dim); font-size: 12px; margin-top: 5px; }
-  .counter { float: right; color: var(--dim); font-size: 12px; }
 
   .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
@@ -150,7 +169,7 @@
     <nav>
       <a href="index.html">На сайт</a>
       <a href="index.html#download">Скачать</a>
-      <a href="beta.html">Бета</a>
+      <a href="beta.html">50 бесплатно</a>
       <a href="news.html">Новости</a>
       <a href="docs.html">Документация</a>
     </nav>
@@ -159,26 +178,34 @@
 
 <main class="wrap">
   <section class="hero">
-    <div class="pill"><b></b>Бета-тест · бесплатно · 0 ₽</div>
-    <h1>БЕТА УЖЕ ДОСТУПНА — <span>ОСТАВЬ ЗАЯВКУ</span></h1>
+    <div class="pill"><b></b>Новогодняя акция · 50 мест · бесплатно · 0 ₽</div>
+    <h1>ПЕРВЫМ 50 — <span>БЕСПЛАТНО</span>, БЕЗ ЗАЯВОК</h1>
     <p class="lead">
-      Бета-тест Escape From Eric уже можно получить. Войдите через
-      itch.io и коротко объясните, почему хотите получить доступ. Оплата
-      не нужна: итог — 0 ₽, карточные данные не спрашиваем.
+      Никаких заявок и ожидания: войди через itch.io, нажми одну кнопку — и
+      бесплатный доступ к бете Escape From Eric сразу закрепляется за тобой.
+      Акция действует по расписанию: до 3 января 2027 включительно (23:59 МСК).
     </p>
+    <div class="promo" id="promo">
+      <div class="promo-top">
+        <div class="promo-num"><b id="promo-left">…</b><span>из 50 мест осталось</span></div>
+        <div class="promo-status" id="promo-status">Загружаем статус акции…</div>
+      </div>
+      <div class="promo-bar"><i id="promo-fill"></i></div>
+      <div class="promo-end">Расписание акции: до 3 января 2027 включительно (23:59 МСК). Потом бесплатная выдача закрывается.</div>
+    </div>
   </section>
 
   <section class="layout">
     <div class="card" id="form-card">
-      <h2>Форма заявки</h2>
-      <div class="sub">Бета-тест уже можно получить. Заявки рассматриваются вручную, доступ выдаём в порядке очереди.</div>
+      <h2>Получить доступ бесплатно</h2>
+      <div class="sub">Без заявок: место закрепляется автоматически за твоим itch.io-аккаунтом — один аккаунт = одно место.</div>
 
       <form id="beta-form" novalidate>
         <div class="field">
           <label>Аккаунт itch.io *</label>
           <div class="itch-box">
             <div id="itch-guest">
-              <p class="hint">Войдите через itch.io — ник подставится автоматически.</p>
+              <p class="hint">Войди через itch.io — ник подставится автоматически.</p>
               <a class="btn itch" id="itch-login" href="/api/itch/start">Войти через itch.io</a>
             </div>
             <div id="itch-user" hidden>
@@ -190,30 +217,6 @@
             </div>
           </div>
           <div class="hint">На itch.io откроется страница подтверждения доступа. Пароль от itch.io нам не передаётся.</div>
-        </div>
-
-        <div class="field">
-          <label for="contact">Контакт для ответа</label>
-          <input id="contact" name="contact" type="text" maxlength="200" autocomplete="off"
-                 placeholder="Email или Telegram (необязательно)">
-        </div>
-
-        <div class="field">
-          <label for="device_os">Устройство и ОС *</label>
-          <select id="device_os" name="device_os" required>
-            <option value="">Выберите устройство…</option>
-            <option value="windows">ПК — Windows</option>
-            <option value="linux">ПК — Linux</option>
-            <option value="android">Телефон или планшет — Android</option>
-          </select>
-          <div class="hint">На телефонах поддерживается только Android. iOS в бете не участвует.</div>
-        </div>
-
-        <div class="field">
-          <label for="reason">Почему вы хотите получить бету? * <span class="counter" id="reason-count">0 / 1500</span></label>
-          <textarea id="reason" name="reason" minlength="30" maxlength="1500" required
-                    placeholder="Расскажите, в какие игры играете, что хотите проверить и какой фидбек сможете дать."></textarea>
-          <div class="hint">Минимум 30 символов.</div>
         </div>
 
         <div class="hp" aria-hidden="true">
@@ -231,15 +234,15 @@
           <div id="beta-recaptcha"></div>
         </div>
 
-        <button class="btn" id="beta-submit" type="submit" disabled>Оформить за 0 ₽</button>
+        <button class="btn" id="beta-submit" type="submit" disabled>Получить доступ бесплатно</button>
         <div class="msg" id="beta-msg" hidden></div>
       </form>
 
       <div id="beta-success" hidden>
-        <h2 style="margin-bottom:8px">Заявка принята</h2>
+        <h2 style="margin-bottom:8px">Доступ получен!</h2>
         <p style="color:var(--muted);font-size:14px;margin:0 0 14px">
-          Спасибо! Мы посмотрим заявку и напишем, если готовы выдать доступ к бете.
-          Оплата не требуется — итог 0 ₽.
+          Никаких заявок и ожидания — место в списке первых 50 уже твоё.
+          Оплата не требуется: итог 0 ₽.
         </p>
         <div class="msg ok" id="beta-success-text"></div>
         <p style="margin:16px 0 0"><a href="index.html" style="color:var(--muted);border-bottom:1px dashed #33333f">Вернуться на сайт</a></p>
@@ -247,24 +250,26 @@
     </div>
 
     <aside class="card summary">
-      <h2>Оформление</h2>
+      <h2>Акция</h2>
       <div class="sub">Бесплатная услуга</div>
       <div class="row"><span>Бета-доступ Escape From Eric</span><span>0 ₽</span></div>
-      <div class="row"><span>Карта / платёж</span><span>не требуется</span></div>
+      <div class="row"><span>Всего мест</span><span>50</span></div>
+      <div class="row"><span>Заявки</span><span>не нужны</span></div>
+      <div class="row"><span>Расписание</span><span>до 3 янв 2027</span></div>
       <div class="total"><span>Итого</span><b>0 ₽</b></div>
       <div class="free">Оплата не взимается. Никаких карточных данных вводить не нужно.</div>
       <ul>
-        <li>Заявка сохраняется на сервере</li>
-        <li>Ответ приходит на указанный контакт</li>
-        <li>Доступ к бете бесплатный</li>
+        <li>Доступ выдаётся сразу автоматически</li>
+        <li>Одно место на один itch.io-аккаунт</li>
+        <li>Когда 50 мест разобраны или наступило 4 января — акция закрывается</li>
       </ul>
     </aside>
   </section>
 
   <section class="steps">
-    <div class="step"><b>01</b><p>Войдите через itch.io и расскажите, почему хотите в бету.</p></div>
-    <div class="step"><b>02</b><p>Мы проверяем заявку и отбираем тестировщиков.</p></div>
-    <div class="step"><b>03</b><p>Выдаём доступ к бета-сборке и собираем фидбек.</p></div>
+    <div class="step"><b>01</b><p>Войди через itch.io — это подтвердит, что ты реальный человек, и закрепит место за аккаунтом.</p></div>
+    <div class="step"><b>02</b><p>Нажми «Получить доступ бесплатно». Никаких форм и рассказов «почему» заполнять не нужно.</p></div>
+    <div class="step"><b>03</b><p>Готово: ты в списке первых 50. Доступ к бете бесплатный, 0 ₽, действует до 3 января 2027.</p></div>
   </section>
 </main>
 
@@ -297,18 +302,20 @@ window.onTurnstileLoad = function () {
   var recaptchaRequested = false;
   var busy = false;
   var itchUser = null;
+  var promo = { active: false, left: 0, taken: 0, total: 50, started: true };
 
   var form = document.getElementById('beta-form');
   var success = document.getElementById('beta-success');
   var msg = document.getElementById('beta-msg');
   var submit = document.getElementById('beta-submit');
-  var reason = document.getElementById('reason');
-  var counter = document.getElementById('reason-count');
   var guestBox = document.getElementById('itch-guest');
   var userBox = document.getElementById('itch-user');
   var userName = document.getElementById('itch-name');
   var logoutBtn = document.getElementById('itch-logout');
   var recaptchaBox = document.getElementById('recaptcha-box');
+  var promoLeft = document.getElementById('promo-left');
+  var promoStatus = document.getElementById('promo-status');
+  var promoFill = document.getElementById('promo-fill');
 
   function showMsg(text, kind) {
     msg.textContent = text;
@@ -318,12 +325,63 @@ window.onTurnstileLoad = function () {
 
   function clearMsg() { msg.hidden = true; msg.textContent = ''; }
 
+  function renderPromo() {
+    var taken = Number(promo.taken) || 0;
+    var total = Number(promo.total) || 50;
+    var left = Number(promo.left) || 0;
+    if (left < 0) left = 0;
+    promoLeft.textContent = String(left);
+    var pct = total > 0 ? Math.round((taken / total) * 100) : 0;
+    promoFill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    promoStatus.className = 'promo-status';
+    if (!promo.started) {
+      promoStatus.textContent = 'Акция ещё не началась';
+      promoStatus.classList.add('ended');
+    } else if (!promo.active) {
+      promoStatus.textContent = 'Акция завершена — срок действия истёк (после 3 января 2027)';
+      promoStatus.classList.add('ended');
+    } else if (left <= 0) {
+      promoStatus.textContent = 'Все 50 мест уже разобраны — акция закрыта';
+      promoStatus.classList.add('ended');
+    } else {
+      promoStatus.textContent = 'Акция активна — осталось мест: ' + left + ' из ' + total;
+      promoStatus.classList.add('active');
+    }
+    submit.textContent = promo.active && left > 0 ? 'Получить доступ бесплатно' : 'Акция завершена';
+  }
+
+  async function loadPromo() {
+    try {
+      var r = await fetch('/api/beta', { credentials: 'same-origin', cache: 'no-store' });
+      var data = await r.json();
+      if (r.ok && data && data.ok) {
+        promo = {
+          active: !!data.active,
+          started: data.started !== false,
+          left: Number(data.left) || 0,
+          taken: Number(data.taken) || 0,
+          total: Number(data.total) || 50
+        };
+      } else {
+        promo = { active: false, started: true, left: 0, taken: 0, total: 50 };
+        promoStatus.textContent = 'Не удалось проверить статус акции. Обновите страницу позже.';
+        promoStatus.className = 'promo-status ended';
+      }
+    } catch (e) {
+      promoStatus.textContent = 'Нет связи с сервером. Обновите страницу позже.';
+      promoStatus.className = 'promo-status ended';
+    }
+    renderPromo();
+    renderAuth();
+  }
+
   function renderAuth() {
     var logged = !!(itchUser && itchUser.username);
     guestBox.hidden = logged;
     userBox.hidden = !logged;
     if (logged) userName.textContent = itchUser.username;
-    submit.disabled = !logged || busy;
+    var canClaim = promo.active && (Number(promo.left) > 0);
+    submit.disabled = !logged || busy || !canClaim;
   }
 
   async function loadMe() {
@@ -406,26 +464,21 @@ window.onTurnstileLoad = function () {
     if (widget === null && !recaptchaRequested) enableRecaptcha();
   }, 6000);
 
-  reason.addEventListener('input', function () {
-    counter.textContent = reason.value.length + ' / 1500';
-  });
-
   var errors = {
     auth: 'Сессия itch.io истекла. Войдите через itch.io заново.',
-    device: 'Выберите устройство и ОС: ПК (Windows/Linux) или Android.',
-    reason: 'Расскажите подробнее: нужно от 30 до 1500 символов.',
-    contact: 'Контакт слишком длинный (максимум 200 символов).',
     captcha: 'Не пройдена проверка «я не робот». Попробуйте ещё раз.',
     rate: 'Слишком много попыток. Попробуйте позже.',
-    duplicate: 'Заявка с этого itch.io-аккаунта уже есть.',
+    sold_out: 'Все 50 мест уже разобраны — акция закрыта.',
+    ended: 'Акция завершена: срок действия истёк (после 3 января 2027).',
+    not_started: 'Акция ещё не началась.',
     config: 'Сервер временно не настроен. Напишите в поддержку.',
-    save: 'Не удалось сохранить заявку. Попробуйте ещё раз.',
+    save: 'Не удалось закрепить место. Попробуйте ещё раз.',
     body: 'Некорректный запрос.',
     network: 'Нет связи с сервером. Проверьте интернет и попробуйте снова.'
   };
 
   var authErrors = {
-    denied: 'Вы отклонили доступ на itch.io. Чтобы подать заявку, доступ нужен.',
+    denied: 'Вы отклонили доступ на itch.io. Чтобы получить место, доступ нужен.',
     state: 'Сессия входа устарела. Попробуйте войти через itch.io ещё раз.',
     token: 'itch.io не подтвердил вход. Попробуйте ещё раз.',
     profile: 'Не удалось получить профиль itch.io. Попробуйте ещё раз.',
@@ -446,7 +499,9 @@ window.onTurnstileLoad = function () {
     } catch (err) {}
   })();
 
+  renderPromo();
   renderAuth();
+  loadPromo();
   loadMe();
 
   form.addEventListener('submit', async function (e) {
@@ -454,15 +509,10 @@ window.onTurnstileLoad = function () {
     if (busy) return;
     clearMsg();
     if (!itchUser) { showMsg(errors.auth, 'err'); return; }
+    if (!promo.active) { showMsg(promo.started ? errors.ended : errors.not_started, 'err'); return; }
+    if (Number(promo.left) <= 0) { showMsg(errors.sold_out, 'err'); return; }
 
-    var contact = document.getElementById('contact').value.trim();
-    var text = reason.value.trim();
     var hp = document.getElementById('website').value.trim();
-    var device = document.getElementById('device_os').value;
-
-    if (!device) { showMsg(errors.device, 'err'); document.getElementById('device_os').focus(); return; }
-    if (text.length < 30) { showMsg(errors.reason, 'err'); reason.focus(); return; }
-    if (contact.length > 200) { showMsg(errors.contact, 'err'); return; }
 
     var token = '';
     try {
@@ -482,7 +532,7 @@ window.onTurnstileLoad = function () {
 
     busy = true;
     submit.disabled = true;
-    submit.textContent = 'Отправляем…';
+    submit.textContent = 'Закрепляем место…';
 
     try {
       var r = await fetch('/api/beta', {
@@ -490,9 +540,6 @@ window.onTurnstileLoad = function () {
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
         body: JSON.stringify({
-          contact: contact,
-          reason: text,
-          device_os: device,
           token: token,
           recaptcha_token: recaptchaToken,
           website: hp
@@ -501,22 +548,33 @@ window.onTurnstileLoad = function () {
       var data = null;
       try { data = await r.json(); } catch (err) {}
       if (r.ok && data && data.ok) {
-        document.getElementById('beta-success-text').textContent =
-          'Заявка от аккаунта ' + itchUser.username + ' сохранена. Итог: 0 ₽.';
+        var slot = Number(data.slot) || 0;
+        var total = Number(data.total) || 50;
+        var text = data.already
+          ? 'У тебя уже есть доступ — место #' + slot + ' из ' + total + ' (аккаунт itch.io: ' + itchUser.username + ').'
+          : 'Ты в списке первых 50 — место #' + slot + ' из ' + total + '. Аккаунт itch.io: ' + itchUser.username + '.';
+        document.getElementById('beta-success-text').textContent = text + ' Итог: 0 ₽.';
         form.hidden = true;
         success.hidden = false;
+        promo.left = Number(data.left) || 0;
+        promo.taken = total - promo.left;
+        promo.total = total;
+        renderPromo();
         return;
       }
       if (data && data.error === 'auth') { itchUser = null; renderAuth(); }
       if (data && data.error === 'captcha') enableRecaptcha();
       showMsg(errors[data && data.error] || errors.save, 'err');
+      if (data && (data.error === 'sold_out' || data.error === 'ended' || data.error === 'not_started')) {
+        await loadPromo();
+      }
       try { if (window.turnstile && widget !== null) window.turnstile.reset(widget); } catch (err) {}
       try { if (window.grecaptcha && recaptchaWidget !== null) window.grecaptcha.reset(recaptchaWidget); } catch (err) {}
     } catch (err) {
       showMsg(errors.network, 'err');
     } finally {
       busy = false;
-      submit.textContent = 'Оформить за 0 ₽';
+      renderPromo();
       renderAuth();
     }
   });

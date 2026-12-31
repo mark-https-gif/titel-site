@@ -167,6 +167,7 @@
     </div>
 
     <div class="card" id="tab-beta" hidden>
+      <div id="promo-winners"></div>
       <div id="beta-list"></div>
       <div class="empty" id="beta-empty">Заявок на бету пока нет. Они появятся здесь после отправки формы на beta.html.</div>
     </div>
@@ -329,10 +330,36 @@
       .limit(200);
     if (error) { toast('Бета: ' + error.message); return; }
     betaApps = data || [];
+    try {
+      const wr = await sb.rpc('beta_promo_winners');
+      promoWinners = (wr && wr.data) || [];
+    } catch (e) { promoWinners = []; }
     renderBeta();
   }
 
+  let promoWinners = [];
+
+  function renderPromoWinners() {
+    const box = document.getElementById('promo-winners');
+    if (!box) return;
+    if (!promoWinners || !promoWinners.length) {
+      box.innerHTML = '<div class="sub" style="margin-bottom:14px">НГ-акция «первые 50 бесплатно»: пока никто не занял место (0 / 50).</div>';
+      return;
+    }
+    box.innerHTML = '<div class="sub" style="margin-bottom:8px">НГ-акция «первые 50 бесплатно» (до 3 января 2027): занято '
+      + promoWinners.length + ' / 50</div>'
+      + '<div style="margin-bottom:18px;max-height:180px;overflow:auto">'
+      + promoWinners.map(function (w) {
+          const dev = w.device_os ? ' · ' + esc(w.device_os) : '';
+          const cont = w.contact ? ' · ' + esc(w.contact) : '';
+          return '<div style="font-size:12.5px;padding:3px 0;color:var(--muted)"><b style="color:#fff">#' + esc(w.slot) + '</b> '
+            + esc(w.itch) + dev + cont + ' <span class="dim">' + when(w.created_at) + '</span></div>';
+        }).join('')
+      + '</div>';
+  }
+
   function renderBeta() {
+    renderPromoWinners();
     const box = document.getElementById('beta-list');
     const empty = document.getElementById('beta-empty');
     const badge = document.getElementById('beta-count');

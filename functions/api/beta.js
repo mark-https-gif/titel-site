@@ -1,10 +1,12 @@
-// Заявка на бесплатную бету Escape From Eric (Cloudflare Pages Function).
+// Новогодняя акция Escape From Eric: первые 50 человек получают бесплатный
+// доступ к бете автоматически, без заявок. Акция идёт до 3 января 2027
+// включительно (до 4 января 00:00 МСК).
 //
-// Страница beta.html присылает причину, контакт и токен Turnstile. Аккаунт
-// itch.io берётся из подписанной cookie, которую ставит /api/itch/callback,
-// — вручную ввести чужой ник нельзя. Функция проверяет капчу, валидирует
-// поля и пишет заявку в Supabase (таблица beta_applications). Оплаты нет:
-// итог 0 ₽, карточные данные никуда не передаются и не хранятся.
+// GET  /api/beta — статус акции: { ok, active, left, taken, total, ends_at }
+// POST /api/beta — получить место: нужен вход через itch.io (cookie efe_itch)
+//                   + проверка «я не робот» (Turnstile или reCAPTCHA v2).
+// Выдача атомарная на стороне Supabase: RPC beta_promo_claim (ровно 50 мест,
+// одно место на itch.io-аккаунт, окно акции проверяется на сервере).
 
 import { getItchSession } from "./_itch.js";
 
@@ -12,7 +14,7 @@ const SUPABASE_URL = "https://fgzngrvhahgigwnygerq.supabase.co";
 const SUPABASE_KEY = "sb_publishable_YYOatwvrCGIMRC8SMG9DYw_x9f5FZWj";
 
 const RATE_WINDOW = 10 * 60 * 1000;
-const RATE_MAX = 5;
+const RATE_MAX = 8;
 const hits = new Map();
 
 function json(body, status) {
@@ -40,6 +42,56 @@ function rateLimited(ip) {
   return false;
 }
 
+function supabaseCfg(env) {
+  const url = (env.SUPABASE_URL || SUPABASE_URL).replace(/\/+$/, "");
+  const key = env.SUPABASE_ANON_KEY || env.SUPABASE_KEY || SUPABASE_KEY;
+  return { url, key };
+}
+
+async function rpc(env, fn, params) {
+  const { url, key } = supabaseCfg(env);
+  const r = await fetch(url + "/rest/v1/rpc/" + fn, {
+    method: "POST",
+    headers: {
+      apikey: key,
+      Authorization: "Bearer " + key,
+      "Content-Type": "application/json",
+      Prefer: "return=representation",
+    },
+    body: JSON.stringify(params || {}),
+  });
+  const text = await r.text();
+  let data = null;
+  try { data = JSON.parse(text); } catch (e) {}
+  return { status: r.status, ok: r.ok, data, text };
+}
+
+export async function onRequestGet(context) {
+  const { env } = context;
+  try {
+    const r = await rpc(env, "beta_promo_status", {});
+    if (!r.ok || !r.data) {
+      console.log("[beta] status error " + r.status + ": " + String(r.text || "").slice(0, 200));
+      return json({ ok: false, error: "config" }, 502);
+    }
+    return json(
+      {
+        ok: true,
+        active: !!r.data.active,
+        started: !!r.data.started,
+        left: Number(r.data.left) || 0,
+        taken: Number(r.data.taken) || 0,
+        total: Number(r.data.total) || 50,
+        ends_at: r.data.ends_at || "2027-01-04T00:00:00+03:00",
+      },
+      200
+    );
+  } catch (e) {
+    console.log("[beta] status: " + (e && e.message));
+    return json({ ok: false, error: "network" }, 502);
+  }
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
 
@@ -51,7 +103,7 @@ export async function onRequestPost(context) {
   }
 
   // Ловушка для ботов: поле скрыто от людей. Отвечаем как обычно, но
-  // ничего не пишем, чтобы спамер не понял, что его отсекли.
+  // ничего не выдаём.
   if (String(body?.website ?? "").trim()) return json({ ok: true }, 201);
 
   const ip = request.headers.get("cf-connecting-ip") || "";
@@ -62,24 +114,22 @@ export async function onRequestPost(context) {
     return json({ ok: false, error: "auth" }, 401);
   }
   const itch = session.username;
-  const reason = String(body?.reason ?? "").trim();
+
   const contact = String(body?.contact ?? "").trim();
   const device = String(body?.device_os ?? "").trim();
-
-  if (!["windows", "linux", "android"].includes(device)) {
+  if (contact.length > 200) return json({ ok: false, error: "contact" }, 400);
+  if (device && !["windows", "linux", "android"].includes(device)) {
     return json({ ok: false, error: "device" }, 400);
   }
-  if (reason.length < 30 || reason.length > 1500) return json({ ok: false, error: "reason" }, 400);
-  if (contact.length > 200) return json({ ok: false, error: "contact" }, 400);
 
   const token = String(body?.token ?? "").trim();
   const recaptchaToken = String(body?.recaptcha_token ?? "").trim();
-  if (!token && !recaptchaToken) return json({ ok: false, error: "captcha" }, 400);
 
-  // Основная проверка — Cloudflare Turnstile, резервная — Google reCAPTCHA v2.
-  // Достаточно пройти любую из них.
+  // Проверка «я не робот»: Cloudflare Turnstile (основная), при сбое —
+  // Google reCAPTCHA v2. Нужна, чтобы боты не разобрали 50 мест.
   let captchaPassed = false;
   let hasCaptchaConfig = false;
+  const yes = (v) => v === true || v === "true" || v === 1 || v === "1";
 
   if (token) {
     const secret = env.TURNSTILE_SECRET || "";
@@ -97,7 +147,7 @@ export async function onRequestPost(context) {
           body: form,
         });
         const v = await vr.json();
-        if (v && v.success) captchaPassed = true;
+        if (v && yes(v.success)) captchaPassed = true;
       } catch (e) {
         console.log("[beta] turnstile: " + (e && e.message));
       }
@@ -120,7 +170,7 @@ export async function onRequestPost(context) {
           body: form,
         });
         const v = await vr.json();
-        if (v && v.success) captchaPassed = true;
+        if (v && yes(v.success)) captchaPassed = true;
       } catch (e) {
         console.log("[beta] recaptcha: " + (e && e.message));
       }
@@ -132,41 +182,38 @@ export async function onRequestPost(context) {
     return json({ ok: false, error: "captcha" }, 403);
   }
 
-  const url = (env.SUPABASE_URL || SUPABASE_URL).replace(/\/+$/, "") + "/rest/v1/beta_applications";
-  const key = env.SUPABASE_ANON_KEY || env.SUPABASE_KEY || SUPABASE_KEY;
-
   try {
-    const r = await fetch(url, {
-      method: "POST",
-      headers: {
-        apikey: key,
-        Authorization: "Bearer " + key,
-        "Content-Type": "application/json",
-        Prefer: "return=minimal",
-      },
-      body: JSON.stringify({
-        itch,
-        itch_user_id: session.id,
-        contact: contact || null,
-        reason,
-        device_os: device,
-        source: "site",
-      }),
+    const r = await rpc(env, "beta_promo_claim", {
+      p_itch: itch,
+      p_itch_user_id: session.id || null,
+      p_contact: contact || null,
+      p_device: device || null,
     });
-
-    if (r.status === 409) return json({ ok: false, error: "duplicate" }, 409);
-
-    if (!r.ok) {
-      const text = await r.text();
-      if (text.includes("23505") || text.toLowerCase().includes("duplicate"))
-        return json({ ok: false, error: "duplicate" }, 409);
-      console.log("[beta] supabase " + r.status + ": " + text.slice(0, 300));
+    const d = r.data || {};
+    if (r.ok && d.ok) {
+      return json(
+        {
+          ok: true,
+          slot: Number(d.slot) || 0,
+          left: Number(d.left) || 0,
+          total: Number(d.total) || 50,
+          already: !!d.already,
+        },
+        200
+      );
+    }
+    if (r.ok && !d.ok) {
+      const err = String(d.error || "save");
+      if (err === "sold_out") return json({ ok: false, error: "sold_out" }, 409);
+      if (err === "ended") return json({ ok: false, error: "ended" }, 410);
+      if (err === "not_started") return json({ ok: false, error: "not_started" }, 410);
+      if (err === "auth") return json({ ok: false, error: "auth" }, 401);
       return json({ ok: false, error: "save" }, 502);
     }
-  } catch (e) {
-    console.log("[beta] supabase: " + (e && e.message));
+    console.log("[beta] rpc " + r.status + ": " + String(r.text || "").slice(0, 300));
     return json({ ok: false, error: "save" }, 502);
+  } catch (e) {
+    console.log("[beta] rpc: " + (e && e.message));
+    return json({ ok: false, error: "network" }, 502);
   }
-
-  return json({ ok: true }, 201);
 }
