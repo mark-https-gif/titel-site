@@ -6,12 +6,12 @@
 <!-- Шлюз: без пройденной проверки Cloudflare страница сразу уходит на gate.html. -->
 <script src="gate.js"></script>
 <title>Новогодняя акция: 50 бесплатных доступов — Escape From Eric</title>
-<meta name="description" content="Новогодняя акция Escape From Eric: первым 50 — бесплатный доступ к бете без заявок. Войди через itch.io и получи место сразу. Акция до 3 января 2027.">
+<meta name="description" content="Новогодняя акция Escape From Eric: первым 50 — бесплатный доступ к бете без заявок. Войди через itch.io и получи место сразу. Акция с 1 января 00:00 МСК по 3 января 2027.">
 <meta name="theme-color" content="#06060a">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://titel-site.pages.dev/beta">
 <meta property="og:title" content="Новогодняя акция: 50 бесплатных доступов — Escape From Eric">
-<meta property="og:description" content="Первым 50 — бесплатный доступ к бете Escape From Eric без заявок. Войди через itch.io и займи место. До 3 января 2027.">
+<meta property="og:description" content="Первым 50 — бесплатный доступ к бете Escape From Eric без заявок. Войди через itch.io и займи место. Акция с 1 января 00:00 МСК по 3 января 2027.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://titel-site.pages.dev/beta">
 <meta property="og:image" content="https://titel-site.pages.dev/titel.png">
@@ -183,7 +183,8 @@
     <p class="lead">
       Никаких заявок и ожидания: войди через itch.io, нажми одну кнопку — и
       бесплатный доступ к бете Escape From Eric сразу закрепляется за тобой.
-      Акция действует по расписанию: до 3 января 2027 включительно (23:59 МСК).
+      Акция действует по расписанию: с 1 января 2027, 00:00 МСК, до 3 января
+      2027 включительно (23:59 МСК).
     </p>
     <div class="promo" id="promo">
       <div class="promo-top">
@@ -191,7 +192,7 @@
         <div class="promo-status" id="promo-status">Загружаем статус акции…</div>
       </div>
       <div class="promo-bar"><i id="promo-fill"></i></div>
-      <div class="promo-end">Расписание акции: до 3 января 2027 включительно (23:59 МСК). Потом бесплатная выдача закрывается.</div>
+      <div class="promo-end">Расписание акции: старт 1 января 2027 в 00:00 МСК, окончание — 3 января 2027 включительно (23:59 МСК). Потом бесплатная выдача закрывается.</div>
     </div>
   </section>
 
@@ -255,13 +256,13 @@
       <div class="row"><span>Бета-доступ Escape From Eric</span><span>0 ₽</span></div>
       <div class="row"><span>Всего мест</span><span>50</span></div>
       <div class="row"><span>Заявки</span><span>не нужны</span></div>
-      <div class="row"><span>Расписание</span><span>до 3 янв 2027</span></div>
+      <div class="row"><span>Расписание</span><span>1 янв 00:00 — 3 янв 2027</span></div>
       <div class="total"><span>Итого</span><b>0 ₽</b></div>
       <div class="free">Оплата не взимается. Никаких карточных данных вводить не нужно.</div>
       <ul>
         <li>Доступ выдаётся сразу автоматически</li>
         <li>Одно место на один itch.io-аккаунт</li>
-        <li>Когда 50 мест разобраны или наступило 4 января — акция закрывается</li>
+        <li>Акция идёт с 1 января 2027 00:00 МСК по 3 января 2027 включительно, потом выдача закрывается</li>
       </ul>
     </aside>
   </section>
@@ -269,7 +270,7 @@
   <section class="steps">
     <div class="step"><b>01</b><p>Войди через itch.io — это подтвердит, что ты реальный человек, и закрепит место за аккаунтом.</p></div>
     <div class="step"><b>02</b><p>Нажми «Получить доступ бесплатно». Никаких форм и рассказов «почему» заполнять не нужно.</p></div>
-    <div class="step"><b>03</b><p>Готово: ты в списке первых 50. Доступ к бете бесплатный, 0 ₽, действует до 3 января 2027.</p></div>
+    <div class="step"><b>03</b><p>Готово: ты в списке первых 50. Доступ к бете бесплатный, 0 ₽. Акция идёт с 1 января 00:00 МСК до 3 января 2027 включительно.</p></div>
   </section>
 </main>
 
@@ -335,7 +336,7 @@ window.onTurnstileLoad = function () {
     promoFill.style.width = Math.max(0, Math.min(100, pct)) + '%';
     promoStatus.className = 'promo-status';
     if (!promo.started) {
-      promoStatus.textContent = 'Акция ещё не началась';
+      promoStatus.textContent = 'Акция стартует 1 января 2027 в 00:00 МСК — места пока свободны';
       promoStatus.classList.add('ended');
     } else if (!promo.active) {
       promoStatus.textContent = 'Акция завершена — срок действия истёк (после 3 января 2027)';
@@ -347,7 +348,9 @@ window.onTurnstileLoad = function () {
       promoStatus.textContent = 'Акция активна — осталось мест: ' + left + ' из ' + total;
       promoStatus.classList.add('active');
     }
-    submit.textContent = promo.active && left > 0 ? 'Получить доступ бесплатно' : 'Акция завершена';
+    if (promo.active && left > 0) submit.textContent = 'Получить доступ бесплатно';
+    else if (!promo.started) submit.textContent = 'Старт 1 января в 00:00 МСК';
+    else submit.textContent = 'Акция завершена';
   }
 
   async function loadPromo() {
@@ -470,7 +473,7 @@ window.onTurnstileLoad = function () {
     rate: 'Слишком много попыток. Попробуйте позже.',
     sold_out: 'Все 50 мест уже разобраны — акция закрыта.',
     ended: 'Акция завершена: срок действия истёк (после 3 января 2027).',
-    not_started: 'Акция ещё не началась.',
+    not_started: 'Акция ещё не началась: старт 1 января 2027 в 00:00 МСК.',
     config: 'Сервер временно не настроен. Напишите в поддержку.',
     save: 'Не удалось закрепить место. Попробуйте ещё раз.',
     body: 'Некорректный запрос.',
