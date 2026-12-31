@@ -41,8 +41,9 @@
   //
   // 12.12.2026: шлюз включён и проверен вживую.
   // 12.12.2026 (позже): выключен по просьбе владельца — проверка мешала
-  // входить на сайт. Код оставлен целиком: чтобы вернуть, достаточно true.
-  var ENABLED = false;
+  // входить на сайт.
+  // 01.01.2027: секрет Turnstile исправлен, шлюз снова включён.
+  var ENABLED = true;
 
   var SUPABASE_URL = 'https://fgzngrvhahgigwnygerq.supabase.co';
   // Ключ публичный, тот же, что на остальных страницах: он только говорит
@@ -63,6 +64,7 @@
   // Cloudflare отдаёт /gate.html как /gate.
   var FREE = [
     'gate', 'gate.html',
+    'beta', 'beta.html',
     'license', 'license.html',
     'privacy', 'privacy.html',
     'rules', 'rules.html',
